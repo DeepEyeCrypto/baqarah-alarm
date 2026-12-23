@@ -50,6 +50,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sectionSettings: LinearLayout
     private var pendingUpdate: UpdateChecker.Update? = null
     private var pendingInstall = false
+    private var installAwaited = false
+    private var installStartedAt = 0L
+    private var installWarnAt = 0L
 
     private val notifPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -223,6 +226,25 @@ class MainActivity : AppCompatActivity() {
             Prefs.installAttemptId = id
             promptInstall()
         }
+        // Install popup khula par kuch hua na ho (app wapas aaya) -> feedback
+        if (installAwaited) {
+            val pending = Prefs.pendingVersion
+            if (pending.isNotEmpty() && currentVersion() == pending) {
+                installAwaited = false
+                DebugLog.d("install SUCCESS v${currentVersion()}")
+                Toast.makeText(this, "Update install ho gaya: v${currentVersion()}", Toast.LENGTH_LONG).show()
+            } else if (System.currentTimeMillis() - installStartedAt > 10_000L &&
+                pending.isNotEmpty() && pending != currentVersion() &&
+                System.currentTimeMillis() - installWarnAt > 10 * 60 * 1000L
+            ) {
+                installAwaited = false
+                installWarnAt = System.currentTimeMillis()
+                DebugLog.d("install popup nahi aaya (still v${currentVersion()}, pending=$pending)")
+                Toast.makeText(this,
+                    "Install popup nahi aaya — Settings > Apps > Baqarah Alarm > Special access > Install unknown apps allow karo, phir Update button dabao",
+                    Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -370,17 +392,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun promptInstall() {
+        DebugLog.d("promptInstall CALL lastId=${Prefs.lastDownloadId} pending=${Prefs.pendingVersion} installed=${currentVersion()} canReq=${packageManager.canRequestPackageInstalls()}")
         try {
             val dest = updateFile()
+            DebugLog.d("promptInstall file=${dest.absolutePath} exists=${dest.exists()} size=${if (dest.exists()) dest.length() else -1}")
             if (!dest.exists()) {
                 Log.w("BaqarahAlarm", "promptInstall: file missing ${dest.absolutePath}")
                 Toast.makeText(this, R.string.update_install_failed, Toast.LENGTH_LONG).show()
                 return
             }
-            DebugLog.d("promptInstall: file=${dest.absolutePath} size=${dest.length()}")
             // Android 8+: install ke liye app ko "install unknown apps" allow hona chahiye
             if (!packageManager.canRequestPackageInstalls()) {
                 pendingInstall = true
+                DebugLog.d("install permission not granted -> open settings")
                 Toast.makeText(this, "Pehle Settings mein 'Install unknown apps' allow karo", Toast.LENGTH_LONG).show()
                 startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -388,16 +412,21 @@ class MainActivity : AppCompatActivity() {
                 )
                 return
             }
-            // Install intent shuru -> ek hi attempt mark karo (retry loop ke liye)
+            // Install intent shuru -> attempt mark karo (retry loop ke liye)
             Prefs.installAttemptId = Prefs.lastDownloadId
             val uri = FileProvider.getUriForFile(
                 this, "$packageName.fileprovider", dest)
+            DebugLog.d("promptInstall uri=$uri")
             val install = Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            installAwaited = true
+            installStartedAt = System.currentTimeMillis()
             startActivity(install)
+            DebugLog.d("promptInstall: install intent started")
         } catch (e: Exception) {
-            android.util.Log.w("BaqarahAlarm", "promptInstall failed: ${e.message}")
+            android.util.Log.w("BaqarahAlarm", "promptInstall failed: ${e.message}", e)
+            DebugLog.e("promptInstall failed: ${e.message}")
             Toast.makeText(this, R.string.update_install_failed, Toast.LENGTH_LONG).show()
         }
     }
