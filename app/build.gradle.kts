@@ -11,8 +11,27 @@ android {
         applicationId = "com.scs.baqarahalarm"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "1.9"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = File("/opt/data/android/baqarah-release.keystore")
+            storePassword = "baqarah2026"
+            keyAlias = "baqarah"
+            keyPassword = "baqarah2026"
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     compileOptions {
