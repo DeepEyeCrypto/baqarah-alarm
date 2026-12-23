@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.util.Log
 import android.app.WallpaperManager
 import android.widget.Button
 import android.widget.CompoundButton
@@ -59,7 +60,12 @@ class MainActivity : AppCompatActivity() {
         override fun onReceive(ctx: Context, intent: Intent) {
             if (intent.action == DownloadManager.ACTION_DOWNLOAD_COMPLETE) {
                 val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
-                if (id == Prefs.lastDownloadId) promptInstall()
+                android.util.Log.d("BaqarahAlarm", "download complete id=$id lastId=${Prefs.lastDownloadId}")
+                if (id == Prefs.lastDownloadId) {
+                    promptInstall()
+                } else {
+                    Toast.makeText(ctx, "Download id mismatch ($id vs ${Prefs.lastDownloadId})", Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -138,6 +144,10 @@ class MainActivity : AppCompatActivity() {
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
         )
 
+        // Screen wapas aaye to purana download ka status poll karo
+        // (app background mein download ho gaya ho to prompt miss ho jaata tha)
+        pollDownload()
+
         refreshStatus()
     }
 
@@ -170,6 +180,8 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Update system ----------
 
+    private fun logUpdate(msg: String) = android.util.Log.d("BaqarahAlarm", "update: $msg")
+
     private fun currentVersion(): String =
         try {
             packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
@@ -179,6 +191,7 @@ class MainActivity : AppCompatActivity() {
         Prefs.lastUpdateCheck = System.currentTimeMillis()
         UpdateChecker.fetch(currentVersion(),
             onResult = { update ->
+                logUpdate("check result: ${update?.version ?: "null"} (current=${currentVersion()})")
                 runOnUiThread {
                     if (update != null) {
                         pendingUpdate = update
@@ -208,6 +221,7 @@ class MainActivity : AppCompatActivity() {
             val dest = File(getExternalFilesDir(null), "baqarah-update.apk")
             dest.delete() // purana partial download hatado
 
+            logUpdate("downloading ${update.apkUrl} (${update.version}, ${update.sizeBytes} bytes)")
             val req = DownloadManager.Request(Uri.parse(update.apkUrl))
                 .setTitle("Baqarah Alarm v${update.version}")
                 .setDescription(getString(R.string.update_downloading))
@@ -216,14 +230,55 @@ class MainActivity : AppCompatActivity() {
 
             val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
             Prefs.lastDownloadId = dm.enqueue(req)
+            logUpdate("enqueued id=${Prefs.lastDownloadId}")
             Toast.makeText(this, R.string.update_download_started, Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
+            android.util.Log.e("BaqarahAlarm", "download enqueue failed: ${e.message}", e)
             // Fallback: browser me release page khol do
             try {
                 startActivity(Intent(Intent.ACTION_VIEW,
                     Uri.parse("https://github.com/DeepEyeCrypto/baqarah-alarm/releases"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             } catch (_: Exception) {}
+        }
+    }
+
+    /** onResume par download ka status poll — background mein complete ho gaya ho to prompt */
+    private fun pollDownload() {
+        val id = Prefs.lastDownloadId
+        if (id <= 0) return
+        val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val cursor = try {
+            dm.query(DownloadManager.Query()) // sab download, phir filter karenge
+        } catch (e: Exception) {
+            android.util.Log.e("BaqarahAlarm", "download query failed: ${e.message}")
+            return
+        } ?: return
+
+        cursor.use { c ->
+            val idIdx = c.getColumnIndexOrThrow(DownloadManager.COLUMN_ID)
+            val statusIdx = c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)
+            val reasonIdx = c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)
+            while (c.moveToNext()) {
+                if (c.getLong(idIdx) != id) continue
+                val status = c.getInt(statusIdx)
+                if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    val dest = File(getExternalFilesDir(null), "baqarah-update.apk")
+                    logUpdate("download SUCCESS size=${dest.length()}")
+                    if (dest.exists() && Prefs.lastPromptedId != id) {
+                        Prefs.lastPromptedId = id
+                        promptInstall()
+                    } else Log.w("BaqarahAlarm", "success but file missing")
+                } else if (status == DownloadManager.STATUS_FAILED) {
+                    val reason = c.getInt(reasonIdx)
+                    Log.e("BaqarahAlarm", "download FAILED reason=$reason id=$id")
+                    Toast.makeText(this, "Download fail (reason $reason) — dobara try karo", Toast.LENGTH_LONG).show()
+                } else {
+                    logUpdate("download in progress status=$status")
+                }
+                return
+            }
+            Log.w("BaqarahAlarm", "download id=$id not found in queue")
         }
     }
 

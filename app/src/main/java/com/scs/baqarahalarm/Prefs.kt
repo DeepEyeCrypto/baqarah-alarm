@@ -41,6 +41,11 @@ object Prefs {
         get() = sp(App.appCtx).getLong("lastDownloadId", -1L)
         set(v) { sp(App.appCtx).edit().putLong("lastDownloadId", v).apply() }
 
+    /** Last download ka jahan install prompt dikhaya gaya (resume par repeat na ho) */
+    var lastPromptedId: Long
+        get() = sp(App.appCtx).getLong("lastPromptedId", -1L)
+        set(v) { sp(App.appCtx).edit().putLong("lastPromptedId", v).apply() }
+
     /** Agle fire hone ka time (aaj ya kal, jo bhi future me ho) */
     fun nextTrigger(): Long {
         val cal = Calendar.getInstance().apply {
