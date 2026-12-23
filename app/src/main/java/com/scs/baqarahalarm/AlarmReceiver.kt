@@ -14,6 +14,15 @@ import java.util.Date
 class AlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.getBooleanExtra(AlarmScheduler.EXTRA_WATCHDOG, false)) {
+            // Watchdog: main alarm kuch drop ho gaya ho to re-arm karo (30 min me ek baar)
+            DebugLog.d("watchdog tick: enabled=${Prefs.enabled} ringing=${Prefs.ringing}")
+            if (Prefs.enabled) {
+                if (Prefs.ringing) AlarmScheduler.setWatchdog(context)
+                else AlarmScheduler.schedule(context)
+            }
+            return
+        }
         DebugLog.d("alarm fired at ${Date()}, enabled=${Prefs.enabled} daily=${Prefs.daily}")
         // Alarm fire hua -> playback service start karo
         val svc = Intent(context, AlarmService::class.java)

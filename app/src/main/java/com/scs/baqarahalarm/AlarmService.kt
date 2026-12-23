@@ -42,6 +42,7 @@ class AlarmService : Service() {
         }
         startForegroundInternal()
         play()
+        Prefs.ringing = true
         return START_NOT_STICKY
     }
 
@@ -161,6 +162,7 @@ class AlarmService : Service() {
     }
 
     private fun stopPlayback() {
+        Prefs.ringing = false
         player?.let {
             try { it.stop() } catch (_: Exception) {}
             it.release()

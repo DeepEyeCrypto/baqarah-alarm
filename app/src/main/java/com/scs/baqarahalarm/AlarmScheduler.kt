@@ -10,6 +10,7 @@ import java.util.Date
 
 object AlarmScheduler {
     private const val REQ_CODE = 1001
+    const val EXTRA_WATCHDOG = "watchdog"
 
     private fun pendingIntent(ctx: Context): PendingIntent {
         val intent = Intent(ctx, AlarmReceiver::class.java)
@@ -52,13 +53,40 @@ object AlarmScheduler {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
             }
             DebugLog.d("alarm set OK: $trigger")
+        } catch (e: SecurityException) {
+            // Exact alarm ka time nahi bana (permission revoke) -> inexact fallback
+            DebugLog.e("setAlarmClock SecurityException -> inexact fallback: ${e.message}")
+            try {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+                DebugLog.d("inexact fallback set: $trigger")
+            } catch (e2: Exception) {
+                DebugLog.e("inexact fallback also failed: ${e2.message}")
+            }
         } catch (e: Exception) {
             DebugLog.e("schedule failed: ${e.message}")
         }
     }
 
+    /** Watchdog: har 30 min alarm re-arm karta hai (OS/OEM ne drop kiya ho to recover) */
+    fun setWatchdog(ctx: Context) {
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(ctx, AlarmReceiver::class.java).putExtra(EXTRA_WATCHDOG, true)
+        val pi = PendingIntent.getBroadcast(
+            ctx, 1002, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val trigger = System.currentTimeMillis() + 30 * 60 * 1000L
+        try {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+            DebugLog.d("watchdog set for ${Date(trigger)}")
+        } catch (e: Exception) {
+            DebugLog.e("watchdog failed: ${e.message}")
+        }
+    }
+
     fun schedule(ctx: Context) {
         scheduleAt(ctx, Prefs.nextTrigger())
+        setWatchdog(ctx)
     }
 
     fun cancel(ctx: Context) {

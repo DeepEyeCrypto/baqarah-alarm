@@ -46,7 +46,10 @@ object Prefs {
         get() = sp(App.appCtx).getLong("lastPromptedId", -1L)
         set(v) { sp(App.appCtx).edit().putLong("lastPromptedId", v).apply() }
 
-    /** Agle fire hone ka time (aaj ya kal, jo bhi future me ho) */
+    /** Watchdog: har 30 min alarm re-arm karta hai (OS/OEM ne drop kiya ho to recover) */
+    var ringing: Boolean
+        get() = sp(App.appCtx).getBoolean("ringing", false)
+        set(v) { sp(App.appCtx).edit().putBoolean("ringing", v).apply() }
     fun nextTrigger(): Long {
         val cal = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour)

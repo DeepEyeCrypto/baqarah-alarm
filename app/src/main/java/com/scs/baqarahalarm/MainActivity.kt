@@ -104,7 +104,7 @@ class MainActivity : AppCompatActivity() {
         }
         applyMonet()   // Monet dynamic color (agar ON hai to)
 
-        timePicker.setIs24HourView(false)
+        timePicker.setIs24HourView(true)
         timePicker.hour = Prefs.hour
         timePicker.minute = Prefs.minute
         cbDaily.isChecked = Prefs.daily
@@ -160,10 +160,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Stability: permission revoke hone ke baad wapas aane par reschedule
-        if (Prefs.enabled && AlarmScheduler.canScheduleExact(this)) {
-            AlarmScheduler.schedule(this)
-        }
+        // Stability: permission revoke/time-change ke baad wapas aane par reschedule + watchdog
+        if (Prefs.enabled) AlarmScheduler.schedule(this)
         refreshStatus()
         // Auto-update: rozana ek baar check (20 ghante ka gap)
         if (Prefs.autoUpdate &&

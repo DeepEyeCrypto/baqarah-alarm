@@ -8,9 +8,12 @@ class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
-            intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED
+            intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED ||
+            intent.action == Intent.ACTION_TIME_CHANGED ||
+            intent.action == Intent.ACTION_TIMEZONE_CHANGED ||
+            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
-            // Reoot ke baad alarms clear ho jate hain -> dobara schedule
+            // Reboot / time-change / update ke baad alarms clear ho jate hain -> dobara schedule
             if (Prefs.enabled) AlarmScheduler.schedule(context)
         }
     }
