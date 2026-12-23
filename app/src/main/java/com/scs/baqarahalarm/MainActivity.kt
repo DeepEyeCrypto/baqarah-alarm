@@ -48,6 +48,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnCheckUpdate: Button
     private lateinit var tabBar: MeniscusTabBar
     private lateinit var tvDebugLog: TextView
+    private lateinit var tvVersion: TextView
+    private var knownVersion: String = ""
     private lateinit var sectionAlarm: LinearLayout
     private lateinit var sectionAudio: LinearLayout
     private lateinit var sectionSettings: LinearLayout
@@ -100,6 +102,9 @@ class MainActivity : AppCompatActivity() {
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
         tabBar = findViewById(R.id.tabBar)
         tvDebugLog = findViewById(R.id.tvDebugLog)
+        tvVersion = findViewById(R.id.tvVersion)
+        tvVersion.text = "App v${currentVersion()} · pending=${Prefs.pendingVersion.ifEmpty { "—" }}"
+        knownVersion = currentVersion()
         sectionAlarm = findViewById(R.id.sectionAlarm)
         sectionAudio = findViewById(R.id.sectionAudio)
         sectionSettings = findViewById(R.id.sectionSettings)
@@ -197,6 +202,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // App bahar se install/update ho gaya ho to stale pending clear karo
+        if (knownVersion.isNotEmpty() && currentVersion() != knownVersion) {
+            DebugLog.d("app version changed ${knownVersion} -> ${currentVersion()}: pending clear")
+            Prefs.pendingVersion = ""
+            Prefs.installAttemptId = -1
+            updateFile().delete()
+            knownVersion = currentVersion()
+            refreshVersionUi()
+        }
         // Stability: permission revoke/time-change ke baad wapas aane par reschedule + watchdog
         if (Prefs.enabled) AlarmScheduler.schedule(this)
         refreshStatus()
@@ -233,6 +247,9 @@ class MainActivity : AppCompatActivity() {
                 installAwaited = false
                 DebugLog.d("install SUCCESS v${currentVersion()}")
                 Prefs.pendingVersion = ""
+                Prefs.installAttemptId = -1
+                updateFile().delete()
+                refreshVersionUi()
                 updateDebugLog()
                 Toast.makeText(this, "Update install ho gaya: v${currentVersion()}", Toast.LENGTH_LONG).show()
             } else if (System.currentTimeMillis() - installStartedAt > 10_000L &&
@@ -255,6 +272,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------- Update system ----------
+
+    private fun refreshVersionUi() {
+        tvVersion.text = "App v${currentVersion()} · pending=${Prefs.pendingVersion.ifEmpty { "—" }}"
+    }
 
     private fun logUpdate(msg: String) = DebugLog.d("update: $msg")
 
@@ -303,6 +324,8 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (update != null) {
                         pendingUpdate = update
+                        Prefs.pendingVersion = update.version
+                        refreshVersionUi()
                         tvUpdate.visibility = View.VISIBLE
                         btnUpdate.visibility = View.VISIBLE
                         val sizeMb = if (update.sizeBytes > 0)
@@ -586,6 +609,7 @@ class MainActivity : AppCompatActivity() {
             base + perm
         }
         updateDebugLog()
+        refreshVersionUi()
     }
 
     private fun updateDebugLog() {
