@@ -219,8 +219,7 @@ class MainActivity : AppCompatActivity() {
         // Aur agar purana download ho par install try nahi hua (process kill etc.) to prompt
         val id = Prefs.lastDownloadId
         val file = updateFile()
-        if (id > 0 && Prefs.pendingVersion.isNotEmpty() &&
-            Prefs.pendingVersion != currentVersion() &&
+        if (id > 0 && isUpdatePending() &&
             Prefs.installAttemptId != id && file.exists()
         ) {
             DebugLog.d("onResume: retry install prompt (pending=${Prefs.pendingVersion})")
@@ -233,6 +232,8 @@ class MainActivity : AppCompatActivity() {
             if (pending.isNotEmpty() && currentVersion() == pending) {
                 installAwaited = false
                 DebugLog.d("install SUCCESS v${currentVersion()}")
+                Prefs.pendingVersion = ""
+                updateDebugLog()
                 Toast.makeText(this, "Update install ho gaya: v${currentVersion()}", Toast.LENGTH_LONG).show()
             } else if (System.currentTimeMillis() - installStartedAt > 10_000L &&
                 pending.isNotEmpty() && pending != currentVersion() &&
@@ -261,15 +262,22 @@ class MainActivity : AppCompatActivity() {
         File(getExternalFilesDir(null) ?: filesDir, "baqarah-update.apk")
 
     /** Update button: file ho to install prompt, nahi to download, na ho to check */
+    private fun isUpdatePending(): Boolean =
+        Prefs.pendingVersion.isNotEmpty() && UpdateChecker.isNewerVersion(Prefs.pendingVersion, currentVersion())
+
     private fun onUpdateButtonClicked() {
         val file = updateFile()
         val pending = Prefs.pendingVersion
-        if (file.exists() && file.length() > 0 && pending.isNotEmpty() && pending == currentVersion()) {
-            DebugLog.d("update btn: v$pending already installed -> clear file")
+        if (file.exists() && file.length() > 0 && pending.isNotEmpty() && !isUpdatePending()) {
+            // Purana/stale file (installed version se equal ya purana) -> hatao aur dobara check
+            DebugLog.d("update btn: stale file v$pending vs installed ${currentVersion()} -> clear + check")
             file.delete()
+            Prefs.pendingVersion = ""
             updateDebugLog()
             checkForUpdate(forceToast = true)
-        } else if (file.exists() && file.length() > 0 && pending.isNotEmpty()) {
+            return
+        }
+        if (file.exists() && file.length() > 0 && pending.isNotEmpty()) {
             DebugLog.d("update btn: file exists v$pending -> install prompt")
             updateDebugLog()
             promptInstall()
@@ -394,6 +402,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun promptInstall() {
         DebugLog.d("promptInstall CALL lastId=${Prefs.lastDownloadId} pending=${Prefs.pendingVersion} installed=${currentVersion()} canReq=${packageManager.canRequestPackageInstalls()}")
+        if (Prefs.pendingVersion.isNotEmpty() && !UpdateChecker.isNewerVersion(Prefs.pendingVersion, currentVersion())) {
+            // Purana/equal version install karne ki koshish -> refuse (installer block karta hai)
+            val staleV = Prefs.pendingVersion
+            val stale = updateFile()
+            if (stale.exists()) stale.delete()
+            Prefs.pendingVersion = ""
+            DebugLog.d("promptInstall: pending v$staleV not newer than installed v${currentVersion()} -> stale file clear")
+            updateDebugLog()
+            Toast.makeText(this, "Update latest hai (installed v${currentVersion()})", Toast.LENGTH_SHORT).show()
+            return
+        }
         try {
             val dest = updateFile()
             DebugLog.d("promptInstall file=${dest.absolutePath} exists=${dest.exists()} size=${if (dest.exists()) dest.length() else -1}")

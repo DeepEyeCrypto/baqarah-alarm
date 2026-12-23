@@ -83,6 +83,7 @@ object UpdateChecker {
     }
 
     /** "1.5" vs "1.4" -> true; "1.4" vs "1.4" -> false */
+    fun isNewerVersion(remote: String, current: String): Boolean = isNewer(remote, current)
     private fun isNewer(remote: String, current: String): Boolean {
         if (remote.isEmpty()) return false
         val r = remote.split('.').map { it.toIntOrNull() ?: 0 }
