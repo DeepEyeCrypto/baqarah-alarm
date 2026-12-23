@@ -3,6 +3,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+import java.util.Properties
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 android {
     namespace = "com.scs.baqarahalarm"
     compileSdk = 34
@@ -11,16 +18,17 @@ android {
         applicationId = "com.scs.baqarahalarm"
         minSdk = 26
         targetSdk = 34
-        versionCode = 15
-        versionName = "2.5"
+        versionCode = 16
+        versionName = "2.6"
     }
 
     signingConfigs {
         create("release") {
-            storeFile = File("/opt/data/android/baqarah-release.keystore")
-            storePassword = "baqarah2026"
-            keyAlias = "baqarah"
-            keyPassword = "baqarah2026"
+            // Credentials local.properties mein hain (git-ignored) — repo mein nahi
+            storeFile = File(localProps.getProperty("keystoreFile", "/opt/data/android/baqarah-release2.keystore"))
+            storePassword = localProps.getProperty("keystorePass", "")
+            keyAlias = localProps.getProperty("keyAlias", "baqarah")
+            keyPassword = localProps.getProperty("keyPass", "")
         }
     }
 
