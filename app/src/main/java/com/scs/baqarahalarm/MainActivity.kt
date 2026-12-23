@@ -124,6 +124,15 @@ class MainActivity : AppCompatActivity() {
             checkForUpdate(forceToast = true)
         }
         findViewById<Button>(R.id.btnCancel).setOnClickListener { cancelAlarm() }
+        // Set alarm button — iska listener pehle se hi tha nahi (dead button), ab wired
+        findViewById<Button>(R.id.btnSet).setOnClickListener {
+            try {
+                setAlarm()
+            } catch (e: Exception) {
+                DebugLog.e("setAlarm failed: ${e.message}")
+                Toast.makeText(this, "Set alarm mein error: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
         findViewById<Button>(R.id.btnTest).setOnClickListener { testPlay() }
         findViewById<Button>(R.id.btnChooseFile).setOnClickListener {
             pickFile.launch(arrayOf("audio/mpeg", "audio/*"))
