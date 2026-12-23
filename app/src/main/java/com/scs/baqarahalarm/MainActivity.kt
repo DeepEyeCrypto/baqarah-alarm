@@ -309,8 +309,14 @@ class MainActivity : AppCompatActivity() {
                             " · %.1f MB".format(update.sizeBytes / 1024.0 / 1024.0) else ""
                         tvUpdate.text = getString(R.string.update_available,
                             update.version) + sizeMb
-                    } else if (forceToast) {
-                        Toast.makeText(this, R.string.no_update, Toast.LENGTH_SHORT).show()
+                    } else {
+                        // Koi update nahi -> purana/banner saaf karo (stale "update available" na rahe)
+                        pendingUpdate = null
+                        tvUpdate.visibility = View.GONE
+                        btnUpdate.visibility = View.GONE
+                        if (forceToast) {
+                            Toast.makeText(this, R.string.no_update, Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             },
