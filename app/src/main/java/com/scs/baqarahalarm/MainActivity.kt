@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnUpdate: Button
     private lateinit var btnCheckUpdate: Button
     private lateinit var tabBar: MeniscusTabBar
+    private lateinit var tvDebugLog: TextView
     private lateinit var sectionAlarm: LinearLayout
     private lateinit var sectionAudio: LinearLayout
     private lateinit var sectionSettings: LinearLayout
@@ -84,6 +85,7 @@ class MainActivity : AppCompatActivity() {
         btnUpdate = findViewById(R.id.btnUpdate)
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
         tabBar = findViewById(R.id.tabBar)
+        tvDebugLog = findViewById(R.id.tvDebugLog)
         sectionAlarm = findViewById(R.id.sectionAlarm)
         sectionAudio = findViewById(R.id.sectionAudio)
         sectionSettings = findViewById(R.id.sectionSettings)
@@ -127,6 +129,11 @@ class MainActivity : AppCompatActivity() {
             pickFile.launch(arrayOf("audio/mpeg", "audio/*"))
         }
         btnUpdate.setOnClickListener { pendingUpdate?.let { downloadUpdate(it) } }
+        findViewById<android.widget.Button>(R.id.btnTestMinute).setOnClickListener { testAlarmMinute() }
+        findViewById<android.widget.Button>(R.id.btnExactPerm).setOnClickListener {
+            DebugLog.d("open exact alarm settings")
+            AlarmScheduler.openExactAlarmSettings(this)
+        }
         cbAutoUpdate.setOnCheckedChangeListener { _, checked ->
             Prefs.autoUpdate = checked
             if (checked) checkForUpdate(forceToast = false)
@@ -180,7 +187,7 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Update system ----------
 
-    private fun logUpdate(msg: String) = android.util.Log.d("BaqarahAlarm", "update: $msg")
+    private fun logUpdate(msg: String) = DebugLog.d("update: $msg")
 
     private fun currentVersion(): String =
         try {
@@ -323,12 +330,29 @@ class MainActivity : AppCompatActivity() {
         refreshStatus()
         val next = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(Prefs.nextTrigger()))
         if (exact) {
+            DebugLog.d("setAlarm exact=true next=$next")
             Toast.makeText(this, "Alarm set: $next", Toast.LENGTH_SHORT).show()
         } else {
+            DebugLog.d("setAlarm exact=false (inexact)")
             Toast.makeText(this,
                 "Alarm set (inexact) — Settings > Apps > Special access > Alarms & reminders allow karo",
                 Toast.LENGTH_LONG).show()
         }
+    }
+
+    /** 1 minute ke baad ka test alarm — scheduling + fire + playback end-to-end */
+    private fun testAlarmMinute() {
+        val target = System.currentTimeMillis() + 60_000L
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = target }
+        Prefs.hour = cal.get(java.util.Calendar.HOUR_OF_DAY)
+        Prefs.minute = cal.get(java.util.Calendar.MINUTE)
+        Prefs.daily = false
+        Prefs.enabled = true
+        AlarmScheduler.scheduleAt(this, target)
+        refreshStatus()
+        val fmt = SimpleDateFormat("hh:mm:ss", Locale.getDefault()).format(Date(target))
+        DebugLog.d("testAlarmMinute -> $target")
+        Toast.makeText(this, "Test alarm set: $fmt — 1 minute dekho", Toast.LENGTH_LONG).show()
     }
 
     private fun cancelAlarm() {
@@ -388,6 +412,11 @@ class MainActivity : AppCompatActivity() {
                        else " · inexact (permission missing)"
             base + perm
         }
+        updateDebugLog()
+    }
+
+    private fun updateDebugLog() {
+        tvDebugLog.text = "Log (adb logcat -s BaqarahAlarm):\n" + DebugLog.tail(10)
     }
 
     private fun copyAudio(uri: Uri) {

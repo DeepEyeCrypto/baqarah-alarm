@@ -6,12 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import android.util.Log
 import java.util.Date
 
 object AlarmScheduler {
     private const val REQ_CODE = 1001
-    private const val TAG = "BaqarahAlarm"
 
     private fun pendingIntent(ctx: Context): PendingIntent {
         val intent = Intent(ctx, AlarmReceiver::class.java)
@@ -34,12 +32,12 @@ object AlarmScheduler {
         }
     }
 
-    fun schedule(ctx: Context) {
+    /** Explicit trigger ke saath schedule (test ke liye bhi) */
+    fun scheduleAt(ctx: Context, trigger: Long) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pi = pendingIntent(ctx)
-        val trigger = Prefs.nextTrigger()
         val exact = canScheduleExact(ctx)
-        Log.d(TAG, "schedule: trigger=${Date(trigger)} exact=$exact enabled=${Prefs.enabled} daily=${Prefs.daily}")
+        DebugLog.d("scheduleAt: trigger=$trigger (${Date(trigger)}) exact=$exact daily=${Prefs.daily} enabled=${Prefs.enabled}")
         try {
             if (exact) {
                 // AlarmClock type: status bar me icon bhi dikhata hai, sabse reliable
@@ -53,15 +51,19 @@ object AlarmScheduler {
                 // Permission nahi hai to best-effort inexact alarm
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
             }
-            Log.d(TAG, "alarm set OK ($trigger)")
+            DebugLog.d("alarm set OK: $trigger")
         } catch (e: Exception) {
-            Log.e(TAG, "schedule failed: ${e.message}", e)
+            DebugLog.e("schedule failed: ${e.message}")
         }
+    }
+
+    fun schedule(ctx: Context) {
+        scheduleAt(ctx, Prefs.nextTrigger())
     }
 
     fun cancel(ctx: Context) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        Log.d(TAG, "cancel")
+        DebugLog.d("cancel")
         am.cancel(pendingIntent(ctx))
     }
 }
