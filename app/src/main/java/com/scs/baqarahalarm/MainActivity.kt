@@ -89,7 +89,10 @@ class MainActivity : AppCompatActivity() {
                 if (id == Prefs.lastDownloadId) {
                     if (Prefs.pendingVersion.isNotEmpty() && Prefs.pendingVersion != currentVersion()) {
                         DebugLog.d("download complete id=$id -> install prompt (pending=${Prefs.pendingVersion})")
-                        promptInstall()
+                        val foreground = this@MainActivity.lifecycle.currentState
+                            .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+                        if (foreground) promptInstall()
+                        else AutoUpdate.notifyReady(ctx, Prefs.pendingVersion)
                     } else {
                         DebugLog.d("download complete id=$id but already installed v${currentVersion()}")
                     }
@@ -167,6 +170,7 @@ class MainActivity : AppCompatActivity() {
         syncPickersFromPrefs()
         DebugLog.d("time pickers ready (12h, am/pm toggle)")
         cbAutoUpdate.isChecked = Prefs.autoUpdate
+        AutoUpdate.ensureSchedule(this)   // daily background check (agar autoUpdate ON)
         cbMonet.isChecked = Prefs.monetColor
         if (Build.VERSION.SDK_INT < 31) cbMonet.isEnabled = false // Monet wallpaper extraction API 31+
 
@@ -203,7 +207,10 @@ class MainActivity : AppCompatActivity() {
         }
         cbAutoUpdate.setOnCheckedChangeListener { _, checked ->
             Prefs.autoUpdate = checked
-            if (checked) checkForUpdate(forceToast = false)
+            if (checked) {
+                AutoUpdate.ensureSchedule(this)
+                checkForUpdate(forceToast = false)
+            }
         }
         cbMonet.setOnCheckedChangeListener { _, checked ->
             Prefs.monetColor = checked
@@ -222,7 +229,16 @@ class MainActivity : AppCompatActivity() {
         // (app background mein download ho gaya ho to prompt miss ho jaata tha)
         pollDownload()
 
+        AutoUpdate.maybeNotifyDownloaded(this)
+
         refreshStatus()
+
+        // Notification ka "Install" tap -> install prompt (activity se hi kholta hai)
+        if (intent?.getBooleanExtra(AutoUpdate.EXTRA_NOW_INSTALL, false) == true) {
+            intent.putExtra(AutoUpdate.EXTRA_NOW_INSTALL, false)
+            DebugLog.d("notification install tap -> promptInstall")
+            promptInstall()
+        }
     }
 
     override fun onResume() {
@@ -240,9 +256,9 @@ class MainActivity : AppCompatActivity() {
         if (Prefs.enabled) AlarmScheduler.schedule(this)
         refreshStatus()
         if (Prefs.hasLocation && (0..4).any { Prefs.prayerEnabled(it) }) refreshPrayer()
-        // Auto-update: rozana ek baar check (20 ghante ka gap)
+        // Auto-update: 6 ghante mein ek check (agar autoUpdate ON) + background notification
         if (Prefs.autoUpdate &&
-            System.currentTimeMillis() - Prefs.lastUpdateCheck > 20 * 60 * 60 * 1000L) {
+            System.currentTimeMillis() - Prefs.lastUpdateCheck > 6 * 60 * 60 * 1000L) {
             checkForUpdate(forceToast = false)
         }
         // Install settings wapas aaye to retry karo (agar permission ab allow hai)
@@ -358,6 +374,12 @@ class MainActivity : AppCompatActivity() {
                             " · %.1f MB".format(update.sizeBytes / 1024.0 / 1024.0) else ""
                         tvUpdate.text = getString(R.string.update_available,
                             update.version) + sizeMb
+                        // Auto-update ON ho to user ka tap bina: download shuru + notification
+                        if (Prefs.autoUpdate) {
+                            DebugLog.d("check: autoUpdate on -> auto download")
+                            AutoUpdate.enqueue(this, update)
+                            AutoUpdate.notifyReady(this, update.version)
+                        }
                     } else {
                         // Koi update nahi -> purana/banner saaf karo (stale "update available" na rahe)
                         pendingUpdate = null

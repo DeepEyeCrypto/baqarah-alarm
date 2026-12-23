@@ -74,5 +74,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Auto-update: daily background check (alarm se) -->
+        <receiver
+            android:name=".UpdateCheckReceiver"
+            android:exported="false" />
     </application>
 </manifest>
