@@ -362,12 +362,12 @@ class MeniscusTabBar @JvmOverloads constructor(
         }
 
         // Icons + labels: bead ke paas aate hi rise karte hain
-        val iconSize = dp(24f)
+        val iconSize = dp(26f)
         val rise = H / 2f
         tabs.forEachIndexed { i, tab ->
             val dx = abs(x - slots[i])
             val t = smooth((1f - dx / (span * 0.55f)).coerceIn(0f, 1f))
-            val cy = H * 0.58f - t * rise * 0.72f
+            val cy = H * 0.56f - t * rise * 0.62f
 
             tab.icon?.mutate()?.let { ic ->
                 ic.setBounds(
@@ -382,12 +382,10 @@ class MeniscusTabBar @JvmOverloads constructor(
                 ic.draw(canvas)
             }
 
-            // Label: selected tab ke neeche
-            if (t > 0.05f) {
-                labelPaint.color = accent
-                labelPaint.alpha = (t * 255).toInt()
-                canvas.drawText(tab.label, slots[i], H * 0.88f, labelPaint)
-            }
+            // Label: hamesha dikhti hai — active tab full accent, inactive dimmed
+            labelPaint.color = accent
+            labelPaint.alpha = if (t > 0.08f) 255 else 150
+            canvas.drawText(tab.label, slots[i], H * 0.86f, labelPaint)
         }
     }
 

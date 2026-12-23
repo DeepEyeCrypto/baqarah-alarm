@@ -266,6 +266,14 @@ class MainActivity : AppCompatActivity() {
         sectionAlarm.visibility   = if (index == 0) View.VISIBLE else View.GONE
         sectionAudio.visibility   = if (index == 1) View.VISIBLE else View.GONE
         sectionSettings.visibility = if (index == 2) View.VISIBLE else View.GONE
+        // Content cross-fade — UI ka smooth feel
+        val newSection = when (index) {
+            0 -> sectionAlarm
+            1 -> sectionAudio
+            else -> sectionSettings
+        }
+        newSection.alpha = 0f
+        newSection.animate().alpha(1f).setDuration(150).start()
     }
 
     private fun refreshStatus() {
