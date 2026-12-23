@@ -1,0 +1,38 @@
+package com.scs.baqarahalarm
+
+import android.content.Context
+import java.util.Calendar
+
+object Prefs {
+    private const val FILE = "alarm_prefs"
+
+    private fun sp(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    var enabled: Boolean
+        get() = sp(App.appCtx).getBoolean("enabled", false)
+        set(v) { sp(App.appCtx).edit().putBoolean("enabled", v).apply() }
+
+    var hour: Int
+        get() = sp(App.appCtx).getInt("hour", 5)
+        set(v) { sp(App.appCtx).edit().putInt("hour", v).apply() }
+
+    var minute: Int
+        get() = sp(App.appCtx).getInt("minute", 0)
+        set(v) { sp(App.appCtx).edit().putInt("minute", v).apply() }
+
+    var daily: Boolean
+        get() = sp(App.appCtx).getBoolean("daily", true)
+        set(v) { sp(App.appCtx).edit().putBoolean("daily", v).apply() }
+
+    /** Agle fire hone ka time (aaj ya kal, jo bhi future me ho) */
+    fun nextTrigger(): Long {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return cal.timeInMillis
+    }
+}

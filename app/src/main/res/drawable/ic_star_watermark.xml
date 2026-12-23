@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rub el Hizb (8-point star) watermark - Islamic geometric motif -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="400dp"
+    android:height="400dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group android:rotation="0">
+        <path
+            android:pathData="M20,20 h60 v60 h-60 z"
+            android:strokeColor="#2FBF8F"
+            android:strokeWidth="1"
+            android:strokeAlpha="0.25" />
+        <group android:rotation="45" android:pivotX="50" android:pivotY="50">
+            <path
+                android:pathData="M20,20 h60 v60 h-60 z"
+                android:strokeColor="#2FBF8F"
+                android:strokeWidth="1"
+                android:strokeAlpha="0.25" />
+        </group>
+        <group android:rotation="22.5" android:pivotX="50" android:pivotY="50">
+            <path
+                android:pathData="M20,20 h60 v60 h-60 z"
+                android:strokeColor="#E8C766"
+                android:strokeWidth="0.6"
+                android:strokeAlpha="0.15" />
+        </group>
+        <group android:rotation="67.5" android:pivotX="50" android:pivotY="50">
+            <path
+                android:pathData="M20,20 h60 v60 h-60 z"
+                android:strokeColor="#E8C766"
+                android:strokeWidth="0.6"
+                android:strokeAlpha="0.15" />
+        </group>
+    </group>
+</vector>

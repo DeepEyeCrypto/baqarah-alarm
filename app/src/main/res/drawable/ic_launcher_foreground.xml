@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App logo: gold crescent inside emerald 8-point star (Rub el Hizb) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 8-point star: two overlapping squares -->
+    <path
+        android:pathData="M36,36 h36 v36 h-36 z"
+        android:strokeColor="#E8C766"
+        android:strokeWidth="2"
+        android:strokeAlpha="0.9" />
+    <group android:rotation="45" android:pivotX="54" android:pivotY="54">
+        <path
+            android:pathData="M36,36 h36 v36 h-36 z"
+            android:strokeColor="#E8C766"
+            android:strokeWidth="2"
+            android:strokeAlpha="0.9" />
+    </group>
+
+    <!-- Crescent moon (even-odd: circle minus offset circle) -->
+    <path
+        android:fillType="evenOdd"
+        android:pathData="M42,54 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0 z M56.5,43 a10.5,10.5 0 1,0 0,22 a10.5,10.5 0 1,0 0,-22 z"
+        android:fillColor="#E8C766" />
+
+    <!-- Small star spark beside crescent -->
+    <path
+        android:pathData="M58,50 l1.8,3.4 l3.4,1.8 l-3.4,1.8 l-1.8,3.4 l-1.8,-3.4 l-3.4,-1.8 l3.4,-1.8 z"
+        android:fillColor="#0C1F19" />
+</vector>
