@@ -18,6 +18,7 @@
     <string name="file_copied">Audio file copy ho gayi ✓</string>
     <string name="file_copy_failed">File copy nahi hui, dobara try karein</string>
     <string name="no_audio_file">Audio playback me dikkat aayi</string>
+    <string name="audio_section_note">App ke andar Surah Al-Baqarah ki poori recitation (~3 ghante) built-in hai. Custom file choose karoge to wo override ho jayegi.</string>
     <string name="alarm_noti_title">Surah Al-Baqarah</string>
     <string name="alarm_noti_text">Recitation play ho rahi hai — tap to open</string>
     <string name="alarm_ringing">ٱلسَّلَامُ عَلَيْكُمْ</string>

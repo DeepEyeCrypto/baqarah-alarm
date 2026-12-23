@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.TimePicker
 import android.widget.Toast
@@ -34,6 +35,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvFile: TextView
     private lateinit var tvUpdate: TextView
     private lateinit var btnUpdate: Button
+    private lateinit var tabBar: MeniscusTabBar
+    private lateinit var sectionAlarm: LinearLayout
+    private lateinit var sectionAudio: LinearLayout
+    private lateinit var sectionSettings: LinearLayout
     private var pendingUpdate: UpdateChecker.Update? = null
 
     private val notifPermission =
@@ -65,6 +70,23 @@ class MainActivity : AppCompatActivity() {
         tvFile = findViewById(R.id.tvFile)
         tvUpdate = findViewById(R.id.tvUpdate)
         btnUpdate = findViewById(R.id.btnUpdate)
+        tabBar = findViewById(R.id.tabBar)
+        sectionAlarm = findViewById(R.id.sectionAlarm)
+        sectionAudio = findViewById(R.id.sectionAudio)
+        sectionSettings = findViewById(R.id.sectionSettings)
+
+        // Meniscus liquid tab bar — Alarm | Audio | Settings
+        tabBar.tabs = listOf(
+            MeniscusTabBar.Tab("Alarm", 0xFFE8C766.toInt(),
+                ContextCompat.getDrawable(this, R.drawable.ic_tab_alarm)),
+            MeniscusTabBar.Tab("Audio", 0xFF2FBF8F.toInt(),
+                ContextCompat.getDrawable(this, R.drawable.ic_tab_audio)),
+            MeniscusTabBar.Tab("Settings", 0xFFE8935A.toInt(),
+                ContextCompat.getDrawable(this, R.drawable.ic_tab_settings))
+        )
+        tabBar.listener = object : MeniscusTabBar.Listener {
+            override fun onTabSelected(index: Int) = switchSection(index)
+        }
 
         timePicker.setIs24HourView(false)
         cbDaily.isChecked = Prefs.daily
@@ -210,6 +232,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun testPlay() {
         startForegroundService(Intent(this, AlarmService::class.java))
+    }
+
+    /** Meniscus tab bar se section switch */
+    private fun switchSection(index: Int) {
+        sectionAlarm.visibility   = if (index == 0) View.VISIBLE else View.GONE
+        sectionAudio.visibility   = if (index == 1) View.VISIBLE else View.GONE
+        sectionSettings.visibility = if (index == 2) View.VISIBLE else View.GONE
     }
 
     private fun refreshStatus() {
