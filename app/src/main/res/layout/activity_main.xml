@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Responsive: FrameLayout watermark + scrollable 3 sections + Meniscus tab bar -->
+<!-- clipChildren=false: Meniscus ka bead bar ke upar nikalta hai, clip na ho -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_gradient">
+    android:background="@drawable/bg_gradient"
+    android:clipChildren="false">
 
     <ImageView
         android:layout_width="320dp"
@@ -15,7 +17,9 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
         <ScrollView
             android:layout_width="match_parent"
