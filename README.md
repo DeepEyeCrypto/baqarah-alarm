@@ -16,7 +16,7 @@
 - 🔄 **Daily repeat** — one toggle, reschedules itself after every fire
 - 📱 **Reboot-proof** — alarms reschedule automatically after device restart
 - 🔔 **Full-screen alarm** — wakes the screen, shows over the lock screen with Stop / Snooze (10 min)
-- 🎵 **Bring your own audio** — pick any mp3 from your phone (defaults expected: `002s-Baqarah.mp3`); it's copied into the app's private storage
+- 📻 **Recitation built-in** — Surah Al-Baqarah (Al-Sudais & Shuraim, Urdu tarjuma, ~3h) is **bundled inside the APK** (`res/raw/baqarah.mp3`) — zero setup, no file choosing needed. A custom mp3 can still be picked as an override.
 - 📳 **Haptic feedback** + audio-focus handling + error notifications with deep links
 
 ## 📸 Screens
@@ -65,4 +65,4 @@ Issues and PRs welcome. Kya badlav chahiye — batao!
 
 [MIT](LICENSE) — free to use, modify, and distribute.
 
-> The included audio is user-supplied; no recitation files are bundled in this repository.
+> The bundled recitation (`app/src/main/res/raw/baqarah.mp3`) is from QuranUrdu.com (Imam Al-Sudais & Shuraim with Urdu translation), included for personal devotional use. If you redistribute it commercially, verify the source's licensing terms first.

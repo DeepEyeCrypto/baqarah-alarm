@@ -86,27 +86,11 @@ class AlarmService : Service() {
     }
 
     private fun play() {
-        val file = audioFile(this)
-        if (!file.exists()) {
-            // Error notification: tap karke app khulegi, user file choose kar sake
-            val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-            nm.createNotificationChannel(
-                NotificationChannel("alarm_error", "Errors",
-                    NotificationManager.IMPORTANCE_DEFAULT)
-            )
-            val openApp = PendingIntent.getActivity(
-                this, 2, Intent(this, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            nm.notify(2, Notification.Builder(this, "alarm_error")
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(getString(R.string.no_audio_file))
-                .setContentIntent(openApp)
-                .setAutoCancel(true)
-                .build())
-            stopSelf()
-            return
-        }
+        // Custom file ho to wo, warna app ke andar bundled recitation
+        val customFile = audioFile(this)
+        val useCustom = customFile.exists()
+        val afd = if (useCustom) null
+                  else resources.openRawResourceFd(R.raw.baqarah)
 
         // Audio focus (ringtone call aaye to interruption handle ho)
         val am = getSystemService(AUDIO_SERVICE) as AudioManager
@@ -133,7 +117,14 @@ class AlarmService : Service() {
 
         try {
             player = MediaPlayer().apply {
-                setDataSource(file.absolutePath)
+                if (useCustom) {
+                    setDataSource(customFile.absolutePath)
+                } else {
+                    setDataSource(
+                        afd!!.fileDescriptor, afd.startOffset, afd.length
+                    )
+                    afd.close()
+                }
                 setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
@@ -150,6 +141,7 @@ class AlarmService : Service() {
                 start()
             }
         } catch (e: Exception) {
+            afd?.let { try { it.close() } catch (_: Exception) {} }
             stopPlayback()
             stopSelf()
         }

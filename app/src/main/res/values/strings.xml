@@ -7,9 +7,9 @@
     <string name="set_alarm">Alarm Set Karein</string>
     <string name="cancel_alarm">Alarm Cancel</string>
     <string name="test_play">Test Play (Audio Sunne ke liye)</string>
-    <string name="choose_audio">Audio File Choose Karein</string>
-    <string name="file_ready">✅ Audio ready — Surah Al-Baqarah</string>
-    <string name="file_missing">⚠️ Pehle audio file choose karein</string>
+    <string name="choose_audio">Custom Audio Choose (Optional)</string>
+    <string name="file_builtin">📻 Built-in audio — Surah Al-Baqarah (bundled)</string>
+    <string name="file_custom">📻 Custom audio file — Surah Al-Baqarah</string>
     <string name="status_off">Alarm set nahi hai</string>
     <string name="status_on">⏰ Alarm: %s</string>
     <string name="alarm_set">Alarm set ho gaya ✓</string>
@@ -17,7 +17,7 @@
     <string name="need_exact_permission">Exact alarm permission chahiye — settings khul rahi hai</string>
     <string name="file_copied">Audio file copy ho gayi ✓</string>
     <string name="file_copy_failed">File copy nahi hui, dobara try karein</string>
-    <string name="no_audio_file">Audio file nahi mili — app me file choose karein</string>
+    <string name="no_audio_file">Audio playback me dikkat aayi</string>
     <string name="alarm_noti_title">Surah Al-Baqarah</string>
     <string name="alarm_noti_text">Recitation play ho rahi hai — tap to open</string>
     <string name="alarm_ringing">ٱلسَّلَامُ عَلَيْكُمْ</string>

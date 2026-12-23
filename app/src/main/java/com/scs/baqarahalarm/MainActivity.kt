@@ -94,17 +94,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun testPlay() {
-        if (!AlarmService.audioFile(this).exists()) {
-            Toast.makeText(this, R.string.file_missing, Toast.LENGTH_LONG).show()
-            return
-        }
         startForegroundService(Intent(this, AlarmService::class.java))
     }
 
     private fun refreshStatus() {
-        val exists = AlarmService.audioFile(this).exists()
-        tvFile.text = if (exists) getString(R.string.file_ready)
-                       else getString(R.string.file_missing)
+        // Built-in audio app ke andar bundled hai; custom file sirf override hai
+        val custom = AlarmService.audioFile(this).exists()
+        tvFile.text = if (custom) getString(R.string.file_custom)
+                       else getString(R.string.file_builtin)
 
         tvStatus.text = if (!Prefs.enabled) getString(R.string.status_off)
         else {
