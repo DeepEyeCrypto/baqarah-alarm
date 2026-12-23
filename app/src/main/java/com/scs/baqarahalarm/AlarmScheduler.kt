@@ -6,10 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
+import java.util.Date
 
 object AlarmScheduler {
-
     private const val REQ_CODE = 1001
+    private const val TAG = "BaqarahAlarm"
 
     private fun pendingIntent(ctx: Context): PendingIntent {
         val intent = Intent(ctx, AlarmReceiver::class.java)
@@ -36,23 +38,30 @@ object AlarmScheduler {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pi = pendingIntent(ctx)
         val trigger = Prefs.nextTrigger()
-
-        if (canScheduleExact(ctx)) {
-            // AlarmClock type: status bar me icon bhi dikhata hai, sabse reliable
-            val show = PendingIntent.getActivity(
-                ctx, 0,
-                Intent(ctx, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            am.setAlarmClock(AlarmManager.AlarmClockInfo(trigger, show), pi)
-        } else {
-            // Permission nahi hai to best-effort inexact alarm
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+        val exact = canScheduleExact(ctx)
+        Log.d(TAG, "schedule: trigger=${Date(trigger)} exact=$exact enabled=${Prefs.enabled} daily=${Prefs.daily}")
+        try {
+            if (exact) {
+                // AlarmClock type: status bar me icon bhi dikhata hai, sabse reliable
+                val show = PendingIntent.getActivity(
+                    ctx, 0,
+                    Intent(ctx, MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(trigger, show), pi)
+            } else {
+                // Permission nahi hai to best-effort inexact alarm
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+            }
+            Log.d(TAG, "alarm set OK ($trigger)")
+        } catch (e: Exception) {
+            Log.e(TAG, "schedule failed: ${e.message}", e)
         }
     }
 
     fun cancel(ctx: Context) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        Log.d(TAG, "cancel")
         am.cancel(pendingIntent(ctx))
     }
 }

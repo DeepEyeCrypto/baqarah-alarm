@@ -97,6 +97,8 @@ class MainActivity : AppCompatActivity() {
         applyMonet()   // Monet dynamic color (agar ON hai to)
 
         timePicker.setIs24HourView(false)
+        timePicker.hour = Prefs.hour
+        timePicker.minute = Prefs.minute
         cbDaily.isChecked = Prefs.daily
         cbAutoUpdate.isChecked = Prefs.autoUpdate
         cbMonet.isChecked = Prefs.monetColor
@@ -257,18 +259,21 @@ class MainActivity : AppCompatActivity() {
     // ---------- Alarm ----------
 
     private fun setAlarm() {
-        if (!AlarmScheduler.canScheduleExact(this)) {
-            Toast.makeText(this, R.string.need_exact_permission, Toast.LENGTH_LONG).show()
-            AlarmScheduler.openExactAlarmSettings(this)
-            return
-        }
+        val exact = AlarmScheduler.canScheduleExact(this)
         Prefs.hour = timePicker.hour
         Prefs.minute = timePicker.minute
         Prefs.daily = cbDaily.isChecked
         Prefs.enabled = true
         AlarmScheduler.schedule(this)
         refreshStatus()
-        Toast.makeText(this, R.string.alarm_set, Toast.LENGTH_SHORT).show()
+        val next = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(Prefs.nextTrigger()))
+        if (exact) {
+            Toast.makeText(this, "Alarm set: $next", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this,
+                "Alarm set (inexact) — Settings > Apps > Special access > Alarms & reminders allow karo",
+                Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun cancelAlarm() {
@@ -323,8 +328,10 @@ class MainActivity : AppCompatActivity() {
         tvStatus.text = if (!Prefs.enabled) getString(R.string.status_off)
         else {
             val fmt = SimpleDateFormat("hh:mm a, EEE d MMM", Locale.getDefault())
-            getString(R.string.status_on, fmt.format(Date(Prefs.nextTrigger())) +
-                    if (Prefs.daily) " · daily" else "")
+            val base = fmt.format(Date(Prefs.nextTrigger())) + if (Prefs.daily) " · daily" else " · one-shot"
+            val perm = if (AlarmScheduler.canScheduleExact(this)) " · exact"
+                       else " · inexact (permission missing)"
+            base + perm
         }
     }
 
