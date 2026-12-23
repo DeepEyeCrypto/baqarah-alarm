@@ -1,11 +1,16 @@
 package com.scs.baqarahalarm
 
 import android.Manifest
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.TextView
@@ -14,6 +19,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -22,8 +29,12 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var timePicker: TimePicker
     private lateinit var cbDaily: CheckBox
+    private lateinit var cbAutoUpdate: CheckBox
     private lateinit var tvStatus: TextView
     private lateinit var tvFile: TextView
+    private lateinit var tvUpdate: TextView
+    private lateinit var btnUpdate: Button
+    private var pendingUpdate: UpdateChecker.Update? = null
 
     private val notifPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -33,17 +44,31 @@ class MainActivity : AppCompatActivity() {
             uri?.let { copyAudio(it) }
         }
 
+    /** Update APK download complete hone par install prompt khol do */
+    private val downloadReceiver = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context, intent: Intent) {
+            if (intent.action == DownloadManager.ACTION_DOWNLOAD_COMPLETE) {
+                val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
+                if (id == Prefs.lastDownloadId) promptInstall()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         timePicker = findViewById(R.id.timePicker)
         cbDaily = findViewById(R.id.cbDaily)
+        cbAutoUpdate = findViewById(R.id.cbAutoUpdate)
         tvStatus = findViewById(R.id.tvStatus)
         tvFile = findViewById(R.id.tvFile)
+        tvUpdate = findViewById(R.id.tvUpdate)
+        btnUpdate = findViewById(R.id.btnUpdate)
 
         timePicker.setIs24HourView(false)
         cbDaily.isChecked = Prefs.daily
+        cbAutoUpdate.isChecked = Prefs.autoUpdate
 
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -58,6 +83,14 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnChooseFile).setOnClickListener {
             pickFile.launch(arrayOf("audio/mpeg", "audio/*"))
         }
+        btnUpdate.setOnClickListener { pendingUpdate?.let { downloadUpdate(it) } }
+        cbAutoUpdate.setOnCheckedChangeListener { _, checked ->
+            Prefs.autoUpdate = checked
+            if (checked) checkForUpdate(forceToast = false)
+        }
+
+        // Download complete receiver
+        registerReceiver(downloadReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
 
         refreshStatus()
     }
@@ -69,7 +102,84 @@ class MainActivity : AppCompatActivity() {
             AlarmScheduler.schedule(this)
         }
         refreshStatus()
+        // Auto-update: rozana ek baar check (20 ghante ka gap)
+        if (Prefs.autoUpdate &&
+            System.currentTimeMillis() - Prefs.lastUpdateCheck > 20 * 60 * 60 * 1000L) {
+            checkForUpdate(forceToast = false)
+        }
     }
+
+    override fun onDestroy() {
+        unregisterReceiver(downloadReceiver)
+        super.onDestroy()
+    }
+
+    // ---------- Update system ----------
+
+    private fun currentVersion(): String =
+        try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
+        } catch (_: Exception) { "0" }
+
+    private fun checkForUpdate(forceToast: Boolean) {
+        Prefs.lastUpdateCheck = System.currentTimeMillis()
+        UpdateChecker.fetch(currentVersion()) { update ->
+            runOnUiThread {
+                if (update != null) {
+                    pendingUpdate = update
+                    tvUpdate.visibility = View.VISIBLE
+                    btnUpdate.visibility = View.VISIBLE
+                    val sizeMb = if (update.sizeBytes > 0)
+                        " · %.1f MB".format(update.sizeBytes / 1024.0 / 1024.0) else ""
+                    tvUpdate.text = getString(R.string.update_available,
+                        update.version) + sizeMb
+                } else if (forceToast) {
+                    Toast.makeText(this, R.string.no_update, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun downloadUpdate(update: UpdateChecker.Update) {
+        try {
+            val dest = File(getExternalFilesDir(null), "baqarah-update.apk")
+            dest.delete() // purana partial download hatado
+
+            val req = DownloadManager.Request(Uri.parse(update.apkUrl))
+                .setTitle("Baqarah Alarm v${update.version}")
+                .setDescription(getString(R.string.update_downloading))
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                .setDestinationUri(Uri.fromFile(dest))
+
+            val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            Prefs.lastDownloadId = dm.enqueue(req)
+            Toast.makeText(this, R.string.update_download_started, Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            // Fallback: browser me release page khol do
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://github.com/DeepEyeCrypto/baqarah-alarm/releases"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun promptInstall() {
+        try {
+            val dest = File(getExternalFilesDir(null), "baqarah-update.apk")
+            if (!dest.exists()) return
+            val uri = FileProvider.getUriForFile(
+                this, "$packageName.fileprovider", dest)
+            val install = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(install)
+        } catch (e: Exception) {
+            Toast.makeText(this, R.string.update_install_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // ---------- Alarm ----------
 
     private fun setAlarm() {
         if (!AlarmScheduler.canScheduleExact(this)) {

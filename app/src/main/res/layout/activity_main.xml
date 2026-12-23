@@ -81,6 +81,16 @@
                     android:buttonTint="@color/gold"
                     android:text="@string/repeat_daily"
                     android:textColor="@color/text_primary" />
+
+                <CheckBox
+                    android:id="@+id/cbAutoUpdate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="2dp"
+                    android:buttonTint="@color/gold"
+                    android:text="@string/auto_update_check"
+                    android:textColor="@color/text_primary" />
             </LinearLayout>
 
             <!-- Primary action -->
@@ -122,6 +132,29 @@
                 android:layout_marginStart="24dp"
                 android:layout_marginEnd="24dp"
                 android:text="@string/choose_audio" />
+
+            <!-- Update banner (naya version mile tabhi dikhta hai) -->
+            <TextView
+                android:id="@+id/tvUpdate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/card_bg"
+                android:gravity="center"
+                android:padding="12dp"
+                android:textColor="@color/gold"
+                android:textSize="14sp"
+                android:visibility="gone"
+                android:importantForAccessibility="no" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnUpdate"
+                style="@style/GoldButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/download_update"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tvStatus"

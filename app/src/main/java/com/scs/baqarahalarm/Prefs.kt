@@ -24,6 +24,18 @@ object Prefs {
         get() = sp(App.appCtx).getBoolean("daily", true)
         set(v) { sp(App.appCtx).edit().putBoolean("daily", v).apply() }
 
+    var autoUpdate: Boolean
+        get() = sp(App.appCtx).getBoolean("autoUpdate", true)
+        set(v) { sp(App.appCtx).edit().putBoolean("autoUpdate", v).apply() }
+
+    var lastUpdateCheck: Long
+        get() = sp(App.appCtx).getLong("lastUpdateCheck", 0L)
+        set(v) { sp(App.appCtx).edit().putLong("lastUpdateCheck", v).apply() }
+
+    var lastDownloadId: Long
+        get() = sp(App.appCtx).getLong("lastDownloadId", -1L)
+        set(v) { sp(App.appCtx).edit().putLong("lastDownloadId", v).apply() }
+
     /** Agle fire hone ka time (aaj ya kal, jo bhi future me ho) */
     fun nextTrigger(): Long {
         val cal = Calendar.getInstance().apply {
