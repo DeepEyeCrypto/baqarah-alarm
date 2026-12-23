@@ -29,6 +29,8 @@
     <string name="monet_color_check">Monet dynamic color (wallpaper)</string>
     <string name="update_available">🔄 Update available: v%s</string>
     <string name="download_update">Update Download Karein</string>
+    <string name="check_update">Check Update (Manual Check)</string>
+    <string name="checking_update">Check ho raha hai...</string>
     <string name="update_downloading">Naya version download ho raha hai</string>
     <string name="update_download_started">Download shuru — complete hone par install khulega</string>
     <string name="no_update">✅ Aap latest version pe hain</string>

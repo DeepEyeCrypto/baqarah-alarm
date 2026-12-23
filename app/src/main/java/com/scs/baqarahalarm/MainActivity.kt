@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvFile: TextView
     private lateinit var tvUpdate: TextView
     private lateinit var btnUpdate: Button
+    private lateinit var btnCheckUpdate: Button
     private lateinit var tabBar: MeniscusTabBar
     private lateinit var sectionAlarm: LinearLayout
     private lateinit var sectionAudio: LinearLayout
@@ -73,6 +74,7 @@ class MainActivity : AppCompatActivity() {
         tvFile = findViewById(R.id.tvFile)
         tvUpdate = findViewById(R.id.tvUpdate)
         btnUpdate = findViewById(R.id.btnUpdate)
+        btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
         tabBar = findViewById(R.id.tabBar)
         sectionAlarm = findViewById(R.id.sectionAlarm)
         sectionAudio = findViewById(R.id.sectionAudio)
@@ -105,7 +107,10 @@ class MainActivity : AppCompatActivity() {
             notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        findViewById<Button>(R.id.btnSet).setOnClickListener { setAlarm() }
+        btnCheckUpdate.setOnClickListener {
+            Toast.makeText(this, R.string.checking_update, Toast.LENGTH_SHORT).show()
+            checkForUpdate(forceToast = true)
+        }
         findViewById<Button>(R.id.btnCancel).setOnClickListener { cancelAlarm() }
         findViewById<Button>(R.id.btnTest).setOnClickListener { testPlay() }
         findViewById<Button>(R.id.btnChooseFile).setOnClickListener {
