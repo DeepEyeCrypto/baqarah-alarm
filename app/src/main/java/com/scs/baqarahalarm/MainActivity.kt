@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.app.WallpaperManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
@@ -31,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var timePicker: TimePicker
     private lateinit var cbDaily: CheckBox
     private lateinit var cbAutoUpdate: CheckBox
+    private lateinit var cbMonet: CheckBox
     private lateinit var tvStatus: TextView
     private lateinit var tvFile: TextView
     private lateinit var tvUpdate: TextView
@@ -66,6 +68,7 @@ class MainActivity : AppCompatActivity() {
         timePicker = findViewById(R.id.timePicker)
         cbDaily = findViewById(R.id.cbDaily)
         cbAutoUpdate = findViewById(R.id.cbAutoUpdate)
+        cbMonet = findViewById(R.id.cbMonet)
         tvStatus = findViewById(R.id.tvStatus)
         tvFile = findViewById(R.id.tvFile)
         tvUpdate = findViewById(R.id.tvUpdate)
@@ -91,6 +94,8 @@ class MainActivity : AppCompatActivity() {
         timePicker.setIs24HourView(false)
         cbDaily.isChecked = Prefs.daily
         cbAutoUpdate.isChecked = Prefs.autoUpdate
+        cbMonet.isChecked = Prefs.monetColor
+        if (Build.VERSION.SDK_INT < 31) cbMonet.isEnabled = false // Monet wallpaper extraction API 31+
 
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -109,6 +114,10 @@ class MainActivity : AppCompatActivity() {
         cbAutoUpdate.setOnCheckedChangeListener { _, checked ->
             Prefs.autoUpdate = checked
             if (checked) checkForUpdate(forceToast = false)
+        }
+        cbMonet.setOnCheckedChangeListener { _, checked ->
+            Prefs.monetColor = checked
+            applyMonet()
         }
 
         // Download complete receiver
@@ -228,6 +237,23 @@ class MainActivity : AppCompatActivity() {
         Prefs.enabled = false
         refreshStatus()
         Toast.makeText(this, R.string.alarm_cancelled, Toast.LENGTH_SHORT).show()
+    }
+
+    /** Monet/Material You: wallpaper se primary color nikal ke tab bar ke bead/glow pe lagana */
+    private fun applyMonet() {
+        if (Build.VERSION.SDK_INT < 31 || !Prefs.monetColor) {
+            tabBar.dynamicAccent = null
+            return
+        }
+        try {
+            val colors = WallpaperManager.getInstance(this).getWallpaperColors(
+                WallpaperManager.FLAG_SYSTEM
+            )
+            val color = colors?.getPrimaryColor()
+            tabBar.dynamicAccent = if (color != null) color.toArgb() else null
+        } catch (_: Exception) {
+            tabBar.dynamicAccent = null
+        }
     }
 
     private fun testPlay() {

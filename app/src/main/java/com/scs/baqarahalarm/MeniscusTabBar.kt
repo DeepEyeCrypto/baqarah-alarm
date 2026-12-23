@@ -58,6 +58,13 @@ class MeniscusTabBar @JvmOverloads constructor(
     var stiffness = 140f          // lower = slower tap spring
     var liquid = 1f               // 0..1.5 — surface lean/stretch with speed
 
+    /** Monet/Material You: wallpaper se extracted primary color — bead/glow/labels pe lagana */
+    var dynamicAccent: Int? = null
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     // ---- Palette (app ke emerald/gold dark theme ke saath) ----
     private val plateHi = 0xFF12241E.toInt()
     private val plateLo = 0xFF0A1714.toInt()
@@ -315,7 +322,7 @@ class MeniscusTabBar @JvmOverloads constructor(
 
         // Bead: volume-preserving squash ke saath
         val sx = 1f + 0.06f * min(mag, 1f)
-        val accent = tabs[selected.coerceIn(slots.indices)].accent
+        val accent = dynamicAccent ?: tabs[selected.coerceIn(slots.indices)].accent
 
         canvas.withSave {
             translate(x, 0f)

@@ -26,6 +26,7 @@
     <string name="stop">Stop Karein</string>
     <string name="snooze_10">Snooze · 10 min</string>
     <string name="auto_update_check">Updates auto-check karein</string>
+    <string name="monet_color_check">Monet dynamic color (wallpaper)</string>
     <string name="update_available">🔄 Update available: v%s</string>
     <string name="download_update">Update Download Karein</string>
     <string name="update_downloading">Naya version download ho raha hai</string>

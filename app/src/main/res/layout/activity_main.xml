@@ -185,6 +185,14 @@
                         android:text="@string/auto_update_check"
                         android:textColor="@color/text_primary" />
 
+                    <CheckBox
+                        android:id="@+id/cbMonet"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/gold"
+                        android:text="@string/monet_color_check"
+                        android:textColor="@color/text_primary" />
+
                     <TextView
                         android:id="@+id/tvUpdate"
                         android:layout_width="match_parent"
@@ -210,13 +218,21 @@
             </LinearLayout>
         </ScrollView>
 
-        <!-- Meniscus liquid tab bar -->
-        <com.scs.baqarahalarm.MeniscusTabBar
-            android:id="@+id/tabBar"
+        <!-- Meniscus liquid tab bar — tablets pe cap, phone pe full width -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="72dp"
-            android:layout_marginStart="18dp"
-            android:layout_marginEnd="18dp"
-            android:layout_marginBottom="10dp" />
+            android:layout_height="wrap_content"
+            android:clipChildren="false">
+
+            <com.scs.baqarahalarm.MeniscusTabBar
+                android:id="@+id/tabBar"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginStart="18dp"
+                android:layout_marginEnd="18dp"
+                android:layout_marginBottom="10dp"
+                android:maxWidth="560dp" />
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

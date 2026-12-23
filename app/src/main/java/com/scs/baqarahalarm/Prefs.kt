@@ -28,6 +28,11 @@ object Prefs {
         get() = sp(App.appCtx).getBoolean("autoUpdate", true)
         set(v) { sp(App.appCtx).edit().putBoolean("autoUpdate", v).apply() }
 
+    /** Monet/Material You dynamic color (wallpaper) */
+    var monetColor: Boolean
+        get() = sp(App.appCtx).getBoolean("monetColor", false)
+        set(v) { sp(App.appCtx).edit().putBoolean("monetColor", v).apply() }
+
     var lastUpdateCheck: Long
         get() = sp(App.appCtx).getLong("lastUpdateCheck", 0L)
         set(v) { sp(App.appCtx).edit().putLong("lastUpdateCheck", v).apply() }
