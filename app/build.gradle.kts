@@ -18,8 +18,8 @@ android {
         applicationId = "com.scs.baqarahalarm"
         minSdk = 26
         targetSdk = 34
-        versionCode = 27
-        versionName = "2.16"
+        versionCode = 28
+        versionName = "2.17"
     }
 
     signingConfigs {

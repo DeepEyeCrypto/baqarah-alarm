@@ -67,7 +67,12 @@ class MainActivity : AppCompatActivity() {
                 android.util.Log.d("BaqarahAlarm", "download complete id=$id lastId=${Prefs.lastDownloadId}")
                 updateDebugLog()
                 if (id == Prefs.lastDownloadId) {
-                    promptInstall()
+                    if (Prefs.pendingVersion.isNotEmpty() && Prefs.pendingVersion != currentVersion()) {
+                        DebugLog.d("download complete id=$id -> install prompt (pending=${Prefs.pendingVersion})")
+                        promptInstall()
+                    } else {
+                        DebugLog.d("download complete id=$id but already installed v${currentVersion()}")
+                    }
                 } else {
                     Toast.makeText(ctx, "Download id mismatch ($id vs ${Prefs.lastDownloadId})", Toast.LENGTH_SHORT).show()
                 }
@@ -196,13 +201,27 @@ class MainActivity : AppCompatActivity() {
             System.currentTimeMillis() - Prefs.lastUpdateCheck > 20 * 60 * 60 * 1000L) {
             checkForUpdate(forceToast = false)
         }
-        // Install settings wapas aaye to retry karo
+        // Install settings wapas aaye to retry karo (agar permission ab allow hai)
         if (pendingInstall) {
-            val dest = File(getExternalFilesDir(null), "baqarah-update.apk")
-            if (dest.exists()) {
+            val dest = updateFile()
+            if (dest.exists() && packageManager.canRequestPackageInstalls()) {
                 pendingInstall = false
                 promptInstall()
+            } else {
+                pendingInstall = false
+                DebugLog.d("install permission still not granted -> user ko Update button dabana padega")
             }
+        }
+        // Aur agar purana download ho par install try nahi hua (process kill etc.) to prompt
+        val id = Prefs.lastDownloadId
+        val file = updateFile()
+        if (id > 0 && Prefs.pendingVersion.isNotEmpty() &&
+            Prefs.pendingVersion != currentVersion() &&
+            Prefs.installAttemptId != id && file.exists()
+        ) {
+            DebugLog.d("onResume: retry install prompt (pending=${Prefs.pendingVersion})")
+            Prefs.installAttemptId = id
+            promptInstall()
         }
     }
 
@@ -324,12 +343,9 @@ class MainActivity : AppCompatActivity() {
                 val status = c.getInt(statusIdx)
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
                     val dest = updateFile()
-                    logUpdate("download SUCCESS size=${dest.length()}")
-                    if (dest.exists() && Prefs.lastPromptedId != id) {
-                        Prefs.lastPromptedId = id
-                        updateDebugLog()
-                        promptInstall()
-                    } else Log.w("BaqarahAlarm", "success but file missing")
+                    logUpdate("download SUCCESS id=$id size=${dest.length()} pending=${Prefs.pendingVersion} installed=${currentVersion()}")
+                    updateDebugLog()
+                    // prompt onResume/receiver karta hai (yahan loop se bachne ke liye sirf log)
                 } else if (status == DownloadManager.STATUS_FAILED) {
                     val reason = c.getInt(reasonIdx)
                     Log.e("BaqarahAlarm", "download FAILED reason=$reason id=$id")
@@ -372,6 +388,8 @@ class MainActivity : AppCompatActivity() {
                 )
                 return
             }
+            // Install intent shuru -> ek hi attempt mark karo (retry loop ke liye)
+            Prefs.installAttemptId = Prefs.lastDownloadId
             val uri = FileProvider.getUriForFile(
                 this, "$packageName.fileprovider", dest)
             val install = Intent(Intent.ACTION_VIEW)

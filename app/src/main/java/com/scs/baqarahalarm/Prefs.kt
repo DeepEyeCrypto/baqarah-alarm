@@ -46,6 +46,11 @@ object Prefs {
         get() = sp(App.appCtx).getLong("lastPromptedId", -1L)
         set(v) { sp(App.appCtx).edit().putLong("lastPromptedId", v).apply() }
 
+    /** Last download jis par install try kiya gaya (retry loop rokne ke liye) */
+    var installAttemptId: Long
+        get() = sp(App.appCtx).getLong("installAttemptId", -1L)
+        set(v) { sp(App.appCtx).edit().putLong("installAttemptId", v).apply() }
+
     /** Latest download ka version (install ho gaya ya nahi pata karne ke liye) */
     var pendingVersion: String
         get() = sp(App.appCtx).getString("pendingVersion", "") ?: ""
