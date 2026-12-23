@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.app.WallpaperManager
 import android.widget.Button
@@ -43,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sectionAudio: LinearLayout
     private lateinit var sectionSettings: LinearLayout
     private var pendingUpdate: UpdateChecker.Update? = null
+    private var pendingInstall = false
 
     private val notifPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -149,6 +151,14 @@ class MainActivity : AppCompatActivity() {
             System.currentTimeMillis() - Prefs.lastUpdateCheck > 20 * 60 * 60 * 1000L) {
             checkForUpdate(forceToast = false)
         }
+        // Install settings wapas aaye to retry karo
+        if (pendingInstall) {
+            val dest = File(getExternalFilesDir(null), "baqarah-update.apk")
+            if (dest.exists()) {
+                pendingInstall = false
+                promptInstall()
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -165,21 +175,30 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkForUpdate(forceToast: Boolean) {
         Prefs.lastUpdateCheck = System.currentTimeMillis()
-        UpdateChecker.fetch(currentVersion()) { update ->
-            runOnUiThread {
-                if (update != null) {
-                    pendingUpdate = update
-                    tvUpdate.visibility = View.VISIBLE
-                    btnUpdate.visibility = View.VISIBLE
-                    val sizeMb = if (update.sizeBytes > 0)
-                        " · %.1f MB".format(update.sizeBytes / 1024.0 / 1024.0) else ""
-                    tvUpdate.text = getString(R.string.update_available,
-                        update.version) + sizeMb
-                } else if (forceToast) {
-                    Toast.makeText(this, R.string.no_update, Toast.LENGTH_SHORT).show()
+        UpdateChecker.fetch(currentVersion(),
+            onResult = { update ->
+                runOnUiThread {
+                    if (update != null) {
+                        pendingUpdate = update
+                        tvUpdate.visibility = View.VISIBLE
+                        btnUpdate.visibility = View.VISIBLE
+                        val sizeMb = if (update.sizeBytes > 0)
+                            " · %.1f MB".format(update.sizeBytes / 1024.0 / 1024.0) else ""
+                        tvUpdate.text = getString(R.string.update_available,
+                            update.version) + sizeMb
+                    } else if (forceToast) {
+                        Toast.makeText(this, R.string.no_update, Toast.LENGTH_SHORT).show()
+                    }
                 }
-            }
-        }
+            },
+            onError = { msg ->
+                android.util.Log.w("UpdateChecker", "check error: $msg")
+                runOnUiThread {
+                    if (forceToast) {
+                        Toast.makeText(this, "Update check fail: $msg", Toast.LENGTH_LONG).show()
+                    }
+                }
+            })
     }
 
     private fun downloadUpdate(update: UpdateChecker.Update) {
@@ -209,7 +228,20 @@ class MainActivity : AppCompatActivity() {
     private fun promptInstall() {
         try {
             val dest = File(getExternalFilesDir(null), "baqarah-update.apk")
-            if (!dest.exists()) return
+            if (!dest.exists()) {
+                Toast.makeText(this, R.string.update_install_failed, Toast.LENGTH_LONG).show()
+                return
+            }
+            // Android 8+: install ke liye app ko "install unknown apps" allow hona chahiye
+            if (!packageManager.canRequestPackageInstalls()) {
+                pendingInstall = true
+                Toast.makeText(this, "Pehle Settings mein 'Install unknown apps' allow karo", Toast.LENGTH_LONG).show()
+                startActivity(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName"))
+                )
+                return
+            }
             val uri = FileProvider.getUriForFile(
                 this, "$packageName.fileprovider", dest)
             val install = Intent(Intent.ACTION_VIEW)
@@ -217,6 +249,7 @@ class MainActivity : AppCompatActivity() {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(install)
         } catch (e: Exception) {
+            android.util.Log.w("BaqarahAlarm", "promptInstall failed: ${e.message}")
             Toast.makeText(this, R.string.update_install_failed, Toast.LENGTH_LONG).show()
         }
     }

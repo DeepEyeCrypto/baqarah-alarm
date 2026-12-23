@@ -25,18 +25,27 @@ object UpdateChecker {
      * khud handle kare (yahan sirf result dena hai).
      * @param currentVersion installed versionName, e.g. "1.4"
      * @param onResult naya update mile to Update, warna null
+     * @param onError network/API/parse ka error message (null nahi to kuch galat tha)
      */
-    fun fetch(currentVersion: String, onResult: (Update?) -> Unit) {
+    fun fetch(
+        currentVersion: String,
+        onResult: (Update?) -> Unit,
+        onError: (String) -> Unit = {}
+    ) {
         Thread {
             var result: Update? = null
+            var error: String? = null
             try {
                 val conn = URL(API).openConnection() as HttpURLConnection
                 conn.connectTimeout = 10000
                 conn.readTimeout = 15000
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
-                conn.instanceFollowRedirects = true
+                // GitHub API User-Agent maangta hai — bina 403 deta hai
+                conn.setRequestProperty("User-Agent", "BaqarahAlarm")
+                conn.requestMethod = "GET"
 
-                if (conn.responseCode == 200) {
+                val code = conn.responseCode
+                if (code == 200) {
                     val json = JSONObject(conn.inputStream.bufferedReader().readText())
                     val tag = json.optString("tag_name", "")   // "v1.5"
                     val remoteVersion = tag.removePrefix("v").trim()
@@ -57,11 +66,18 @@ object UpdateChecker {
                                 break
                             }
                         }
+                        if (result == null) error = "Is release mein .apk asset nahi hai"
+                    } else if (remoteVersion.isNotEmpty() && !isNewer(remoteVersion, currentVersion)) {
+                        error = null // ho gaya: latest pe already hain
                     }
+                } else {
+                    error = "GitHub API error: HTTP $code (rate limit ya network)"
                 }
-            } catch (_: Exception) {
-                // network/parse error — silently null
+            } catch (e: Exception) {
+                error = e.message ?: "network error"
+                android.util.Log.w("UpdateChecker", "fetch failed: $error")
             }
+            if (error != null) onError(error!!)
             onResult(result)
         }.start()
     }
