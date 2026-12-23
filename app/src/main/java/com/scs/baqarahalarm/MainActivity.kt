@@ -90,7 +90,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Download complete receiver
-        registerReceiver(downloadReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+        // Android 14+ (targetSdk 34): RECEIVER_NOT_EXPORTED flag ke bina SecurityException crash
+        androidx.core.content.ContextCompat.registerReceiver(
+            this, downloadReceiver,
+            IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        )
 
         refreshStatus()
     }
@@ -149,7 +154,7 @@ class MainActivity : AppCompatActivity() {
                 .setTitle("Baqarah Alarm v${update.version}")
                 .setDescription(getString(R.string.update_downloading))
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-                .setDestinationUri(Uri.fromFile(dest))
+                .setDestinationInExternalFilesDir(this, null, "baqarah-update.apk")
 
             val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
             Prefs.lastDownloadId = dm.enqueue(req)

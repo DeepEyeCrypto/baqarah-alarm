@@ -38,14 +38,19 @@ class AlarmActivity : AppCompatActivity() {
     }
 
     private fun stopAlarm() {
-        startService(Intent(this, AlarmService::class.java)
-            .setAction(AlarmService.ACTION_STOP))
+        // Background start restrictions se bachne ke liye safe call
+        try {
+            startService(Intent(this, AlarmService::class.java)
+                .setAction(AlarmService.ACTION_STOP))
+        } catch (_: Exception) {}
         finish()
     }
 
     private fun snooze() {
-        startService(Intent(this, AlarmService::class.java)
-            .setAction(AlarmService.ACTION_STOP))
+        try {
+            startService(Intent(this, AlarmService::class.java)
+                .setAction(AlarmService.ACTION_STOP))
+        } catch (_: Exception) {}
         val cal = Calendar.getInstance().apply { add(Calendar.MINUTE, 10) }
         Prefs.hour = cal.get(Calendar.HOUR_OF_DAY)
         Prefs.minute = cal.get(Calendar.MINUTE)
