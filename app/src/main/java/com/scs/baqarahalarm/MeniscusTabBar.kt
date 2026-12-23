@@ -11,6 +11,7 @@ import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.Choreographer
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.graphics.withSave
@@ -268,20 +269,14 @@ class MeniscusTabBar @JvmOverloads constructor(
                 if (dragging) {
                     dragging = false
                     // Release pe nearest tab pe snap
-                    var near = 0; var nd = Float.MAX_VALUE
-                    slots.forEachIndexed { i, s ->
-                        val d = abs(targetX - s)
-                        if (d < nd) { nd = d; near = i }
-                    }
+                    val near = nearestSlot(targetX)
                     select(near)
-                } else if (!moved && e.y > 0) {
-                    // Tap: nearest slot to tap x
-                    var near = 0; var nd = Float.MAX_VALUE
-                    slots.forEachIndexed { i, s ->
-                        val d = abs(e.x - s)
-                        if (d < nd) { nd = d; near = i }
-                    }
-                    select(near)
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                } else if (!moved && e.y >= 0) {
+                    // Tap: DOWN position se select (jitter se wrong tab na chale)
+                    select(nearestSlot(downX))
+                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    performClick()
                 }
                 return true
             }
@@ -289,10 +284,20 @@ class MeniscusTabBar @JvmOverloads constructor(
         return super.onTouchEvent(e)
     }
 
+    private fun nearestSlot(x: Float): Int {
+        var near = 0; var nd = Float.MAX_VALUE
+        slots.forEachIndexed { i, s ->
+            val d = abs(x - s)
+            if (d < nd) { nd = d; near = i }
+        }
+        return near
+    }
+
     private fun select(i: Int) {
         val n = ((i % tabs.size) + tabs.size) % tabs.size
         val changed = n != selected
         selected = n
+        android.util.Log.d("MeniscusTabBar", "select index=$n (was $selected), tabs=${tabs.size}, slots=${slots.toList()}")
         if (changed) listener?.onTabSelected(n)
         jumpTo(slots[n], animate = true)
     }
