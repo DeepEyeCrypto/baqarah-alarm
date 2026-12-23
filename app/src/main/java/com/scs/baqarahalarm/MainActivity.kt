@@ -90,6 +90,7 @@ class MainActivity : AppCompatActivity() {
         tabBar.listener = object : MeniscusTabBar.Listener {
             override fun onTabSelected(index: Int) = switchSection(index)
         }
+        applyMonet()   // Monet dynamic color (agar ON hai to)
 
         timePicker.setIs24HourView(false)
         cbDaily.isChecked = Prefs.daily
