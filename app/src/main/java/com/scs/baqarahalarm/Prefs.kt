@@ -46,7 +46,10 @@ object Prefs {
         get() = sp(App.appCtx).getLong("lastPromptedId", -1L)
         set(v) { sp(App.appCtx).edit().putLong("lastPromptedId", v).apply() }
 
-    /** Watchdog: har 30 min alarm re-arm karta hai (OS/OEM ne drop kiya ho to recover) */
+    /** Latest download ka version (install ho gaya ya nahi pata karne ke liye) */
+    var pendingVersion: String
+        get() = sp(App.appCtx).getString("pendingVersion", "") ?: ""
+        set(v) { sp(App.appCtx).edit().putString("pendingVersion", v).apply() }
     var ringing: Boolean
         get() = sp(App.appCtx).getBoolean("ringing", false)
         set(v) { sp(App.appCtx).edit().putBoolean("ringing", v).apply() }

@@ -65,6 +65,7 @@ class MainActivity : AppCompatActivity() {
             if (intent.action == DownloadManager.ACTION_DOWNLOAD_COMPLETE) {
                 val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
                 android.util.Log.d("BaqarahAlarm", "download complete id=$id lastId=${Prefs.lastDownloadId}")
+                updateDebugLog()
                 if (id == Prefs.lastDownloadId) {
                     promptInstall()
                 } else {
@@ -155,7 +156,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnChooseFile).setOnClickListener {
             pickFile.launch(arrayOf("audio/mpeg", "audio/*"))
         }
-        btnUpdate.setOnClickListener { pendingUpdate?.let { downloadUpdate(it) } }
+        btnUpdate.setOnClickListener { onUpdateButtonClicked() }
         findViewById<android.widget.Button>(R.id.btnTestMinute).setOnClickListener { testAlarmMinute() }
         findViewById<android.widget.Button>(R.id.btnExactPerm).setOnClickListener {
             DebugLog.d("open exact alarm settings")
@@ -214,6 +215,31 @@ class MainActivity : AppCompatActivity() {
 
     private fun logUpdate(msg: String) = DebugLog.d("update: $msg")
 
+    private fun updateFile(): File =
+        File(getExternalFilesDir(null) ?: filesDir, "baqarah-update.apk")
+
+    /** Update button: file ho to install prompt, nahi to download, na ho to check */
+    private fun onUpdateButtonClicked() {
+        val file = updateFile()
+        val pending = Prefs.pendingVersion
+        if (file.exists() && file.length() > 0 && pending.isNotEmpty() && pending == currentVersion()) {
+            DebugLog.d("update btn: v$pending already installed -> clear file")
+            file.delete()
+            updateDebugLog()
+            checkForUpdate(forceToast = true)
+        } else if (file.exists() && file.length() > 0 && pending.isNotEmpty()) {
+            DebugLog.d("update btn: file exists v$pending -> install prompt")
+            updateDebugLog()
+            promptInstall()
+        } else if (pendingUpdate != null) {
+            downloadUpdate(pendingUpdate!!)
+        } else {
+            DebugLog.d("update btn: nothing pending -> check for update")
+            updateDebugLog()
+            checkForUpdate(forceToast = true)
+        }
+    }
+
     private fun currentVersion(): String =
         try {
             packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
@@ -250,7 +276,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun downloadUpdate(update: UpdateChecker.Update) {
         try {
-            val dest = File(getExternalFilesDir(null), "baqarah-update.apk")
+            val dest = updateFile()
             dest.delete() // purana partial download hatado
 
             logUpdate("downloading ${update.apkUrl} (${update.version}, ${update.sizeBytes} bytes)")
@@ -262,7 +288,9 @@ class MainActivity : AppCompatActivity() {
 
             val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
             Prefs.lastDownloadId = dm.enqueue(req)
-            logUpdate("enqueued id=${Prefs.lastDownloadId}")
+            Prefs.pendingVersion = update.version
+            logUpdate("enqueued id=${Prefs.lastDownloadId} v${update.version}")
+            updateDebugLog()
             Toast.makeText(this, R.string.update_download_started, Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             android.util.Log.e("BaqarahAlarm", "download enqueue failed: ${e.message}", e)
@@ -295,15 +323,18 @@ class MainActivity : AppCompatActivity() {
                 if (c.getLong(idIdx) != id) continue
                 val status = c.getInt(statusIdx)
                 if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                    val dest = File(getExternalFilesDir(null), "baqarah-update.apk")
+                    val dest = updateFile()
                     logUpdate("download SUCCESS size=${dest.length()}")
                     if (dest.exists() && Prefs.lastPromptedId != id) {
                         Prefs.lastPromptedId = id
+                        updateDebugLog()
                         promptInstall()
                     } else Log.w("BaqarahAlarm", "success but file missing")
                 } else if (status == DownloadManager.STATUS_FAILED) {
                     val reason = c.getInt(reasonIdx)
                     Log.e("BaqarahAlarm", "download FAILED reason=$reason id=$id")
+                    logUpdate("download FAILED reason=$reason")
+                    updateDebugLog()
                     Toast.makeText(this, "Download fail (reason $reason) — dobara try karo", Toast.LENGTH_LONG).show()
                 } else {
                     logUpdate("download in progress status=$status")
@@ -311,16 +342,26 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             Log.w("BaqarahAlarm", "download id=$id not found in queue")
+            // Queue se hat chuka ho (user ne clear kiya) par file ho to install prompt
+            val dest = updateFile()
+            if (dest.exists() && Prefs.pendingVersion.isNotEmpty() && Prefs.pendingVersion != currentVersion()) {
+                logUpdate("queue missing but file exists v${Prefs.pendingVersion} -> install prompt")
+                updateDebugLog()
+                Prefs.lastPromptedId = id
+                promptInstall()
+            }
         }
     }
 
     private fun promptInstall() {
         try {
-            val dest = File(getExternalFilesDir(null), "baqarah-update.apk")
+            val dest = updateFile()
             if (!dest.exists()) {
+                Log.w("BaqarahAlarm", "promptInstall: file missing ${dest.absolutePath}")
                 Toast.makeText(this, R.string.update_install_failed, Toast.LENGTH_LONG).show()
                 return
             }
+            DebugLog.d("promptInstall: file=${dest.absolutePath} size=${dest.length()}")
             // Android 8+: install ke liye app ko "install unknown apps" allow hona chahiye
             if (!packageManager.canRequestPackageInstalls()) {
                 pendingInstall = true
