@@ -58,6 +58,39 @@ object Prefs {
     var ringing: Boolean
         get() = sp(App.appCtx).getBoolean("ringing", false)
         set(v) { sp(App.appCtx).edit().putBoolean("ringing", v).apply() }
+
+    // ---- Prayer times (5 salat) ----
+    var lat: Double
+        get() = sp(App.appCtx).getFloat("prayerLat", 0f).toDouble()
+        set(v) { sp(App.appCtx).edit().putFloat("prayerLat", v.toFloat()).apply() }
+
+    var lng: Double
+        get() = sp(App.appCtx).getFloat("prayerLng", 0f).toDouble()
+        set(v) { sp(App.appCtx).edit().putFloat("prayerLng", v.toFloat()).apply() }
+
+    var hasLocation: Boolean
+        get() = sp(App.appCtx).getBoolean("prayerHasLoc", false)
+        set(v) { sp(App.appCtx).edit().putBoolean("prayerHasLoc", v).apply() }
+
+    /** 0=MWL, 1=ISNA, 2=Egypt, 3=Karachi, 4=Tehran, 5=France, 6=Singapore */
+    var methodIndex: Int
+        get() = sp(App.appCtx).getInt("prayerMethod", 3)
+        set(v) { sp(App.appCtx).edit().putInt("prayerMethod", v).apply() }
+
+    var asrHanafi: Boolean
+        get() = sp(App.appCtx).getBoolean("prayerHanafi", false)
+        set(v) { sp(App.appCtx).edit().putBoolean("prayerHanafi", v).apply() }
+
+    fun prayerEnabled(i: Int): Boolean = sp(App.appCtx).getBoolean("prayerOn_$i", false)
+    fun setPrayerEnabled(i: Int, v: Boolean) {
+        sp(App.appCtx).edit().putBoolean("prayerOn_$i", v).apply()
+    }
+
+    /** -15 / 0 / +15 minutes */
+    fun prayerOffset(i: Int): Int = sp(App.appCtx).getInt("prayerOff_$i", 0)
+    fun setPrayerOffset(i: Int, v: Int) {
+        sp(App.appCtx).edit().putInt("prayerOff_$i", v).apply()
+    }
     fun nextTrigger(): Long {
         val cal = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour)

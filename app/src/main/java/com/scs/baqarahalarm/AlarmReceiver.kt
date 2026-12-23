@@ -23,6 +23,30 @@ class AlarmReceiver : BroadcastReceiver() {
             }
             return
         }
+        // Prayer alarm (Namaz tab)
+        val pIdx = intent.getIntExtra(PrayerScheduler.EXTRA_PRAYER, -1)
+        if (pIdx >= 0) {
+            val name = intent.getStringExtra(PrayerScheduler.EXTRA_PRAYER_NAME) ?: "Prayer"
+            DebugLog.d("prayer fired: $name idx=$pIdx")
+            Prefs.ringing = true
+            val svc = Intent(context, AlarmService::class.java)
+            try {
+                context.startForegroundService(svc)
+                DebugLog.d("AlarmService start requested (prayer)")
+            } catch (e: Exception) {
+                Log.e("BaqarahAlarm", "startForegroundService failed: ${e.message}", e)
+                DebugLog.e("AlarmService start failed (prayer): ${e.message}")
+                showFallbackNotification(context)
+            }
+            // Fire ke baad agle din ke liye dobara schedule (one-shot model)
+            PrayerScheduler.scheduleAll(context)
+            return
+        }
+        if (intent.getBooleanExtra(PrayerScheduler.EXTRA_PRAYER_WATCHDOG, false)) {
+            DebugLog.d("prayer watchdog tick: loc=${Prefs.hasLocation} any=${PrayerScheduler.hasAnyEnabled(context)}")
+            if (PrayerScheduler.hasAnyEnabled(context)) PrayerScheduler.scheduleAll(context)
+            return
+        }
         DebugLog.d("alarm fired at ${Date()}, enabled=${Prefs.enabled} daily=${Prefs.daily}")
         // Alarm fire hua -> playback service start karo
         val svc = Intent(context, AlarmService::class.java)

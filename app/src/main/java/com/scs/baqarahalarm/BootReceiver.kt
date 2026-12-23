@@ -15,6 +15,7 @@ class BootReceiver : BroadcastReceiver() {
         ) {
             // Reboot / time-change / update ke baad alarms clear ho jate hain -> dobara schedule
             if (Prefs.enabled) AlarmScheduler.schedule(context)
+            if (PrayerScheduler.hasAnyEnabled(context)) PrayerScheduler.scheduleAll(context)
         }
     }
 }

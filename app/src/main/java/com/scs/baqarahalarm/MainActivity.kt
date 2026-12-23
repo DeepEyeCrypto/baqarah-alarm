@@ -24,6 +24,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import java.io.File
@@ -53,6 +54,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sectionAlarm: LinearLayout
     private lateinit var sectionAudio: LinearLayout
     private lateinit var sectionSettings: LinearLayout
+    private lateinit var sectionPrayer: LinearLayout
+    private lateinit var rowsContainer: LinearLayout
+    private lateinit var tvPrayerStatus: TextView
+    private lateinit var btnGps: Button
+    private lateinit var btnMethod: Button
+    private lateinit var btnAsr: Button
+    private lateinit var etLat: android.widget.EditText
+    private lateinit var etLng: android.widget.EditText
+    private lateinit var btnManual: Button
+    private var rowsLoading = false
+    private var prayerRows = arrayOfNulls<PrayerRow>(5)
     private var pendingUpdate: UpdateChecker.Update? = null
     private var pendingInstall = false
     private var installAwaited = false
@@ -108,15 +120,28 @@ class MainActivity : AppCompatActivity() {
         sectionAlarm = findViewById(R.id.sectionAlarm)
         sectionAudio = findViewById(R.id.sectionAudio)
         sectionSettings = findViewById(R.id.sectionSettings)
+        sectionPrayer = findViewById(R.id.sectionPrayer)
+        rowsContainer = findViewById(R.id.rowsContainer)
+        tvPrayerStatus = findViewById(R.id.tvPrayerStatus)
+        btnGps = findViewById(R.id.btnGps)
+        btnMethod = findViewById(R.id.btnMethod)
+        btnAsr = findViewById(R.id.btnAsr)
+        etLat = findViewById(R.id.etLat)
+        etLng = findViewById(R.id.etLng)
+        btnManual = findViewById(R.id.btnManual)
+        buildPrayerRows()
+        setupPrayerUi()
 
-        // Meniscus liquid tab bar — Alarm | Audio | Settings
+        // Meniscus liquid tab bar — Alarm | Audio | Settings | Namaz
         tabBar.tabs = listOf(
             MeniscusTabBar.Tab("Alarm", 0xFFE8C766.toInt(),
                 ContextCompat.getDrawable(this, R.drawable.ic_tab_alarm)),
             MeniscusTabBar.Tab("Audio", 0xFF2FBF8F.toInt(),
                 ContextCompat.getDrawable(this, R.drawable.ic_tab_audio)),
             MeniscusTabBar.Tab("Settings", 0xFFE8935A.toInt(),
-                ContextCompat.getDrawable(this, R.drawable.ic_tab_settings))
+                ContextCompat.getDrawable(this, R.drawable.ic_tab_settings)),
+            MeniscusTabBar.Tab("Namaz", 0xFF7FD1C0.toInt(),
+                ContextCompat.getDrawable(this, R.drawable.ic_tab_prayer))
         )
         tabBar.listener = object : MeniscusTabBar.Listener {
             override fun onTabSelected(index: Int) = switchSection(index)
@@ -214,6 +239,7 @@ class MainActivity : AppCompatActivity() {
         // Stability: permission revoke/time-change ke baad wapas aane par reschedule + watchdog
         if (Prefs.enabled) AlarmScheduler.schedule(this)
         refreshStatus()
+        if (Prefs.hasLocation && (0..4).any { Prefs.prayerEnabled(it) }) refreshPrayer()
         // Auto-update: rozana ek baar check (20 ghante ka gap)
         if (Prefs.autoUpdate &&
             System.currentTimeMillis() - Prefs.lastUpdateCheck > 20 * 60 * 60 * 1000L) {
@@ -584,11 +610,13 @@ class MainActivity : AppCompatActivity() {
         sectionAlarm.visibility   = if (index == 0) View.VISIBLE else View.GONE
         sectionAudio.visibility   = if (index == 1) View.VISIBLE else View.GONE
         sectionSettings.visibility = if (index == 2) View.VISIBLE else View.GONE
+        sectionPrayer.visibility  = if (index == 3) View.VISIBLE else View.GONE
         // Content cross-fade — UI ka smooth feel
         val newSection = when (index) {
             0 -> sectionAlarm
             1 -> sectionAudio
-            else -> sectionSettings
+            2 -> sectionSettings
+            else -> sectionPrayer
         }
         newSection.alpha = 0f
         newSection.animate().alpha(1f).setDuration(150).start()
@@ -626,6 +654,153 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.file_copied, Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, R.string.file_copy_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // ---------- Namaz / 5 prayers ----------
+    private data class PrayerRow(
+        val index: Int,
+        val time: TextView,
+        val toggle: SwitchCompat,
+        val adj: Button
+    )
+
+    private fun buildPrayerRows() {
+        for (i in 0..4) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                val pad = (4 * resources.displayMetrics.density).toInt()
+                setPadding(pad, pad / 2, pad, pad / 2)
+            }
+            val name = TextView(this).apply {
+                text = PrayerTimes.NAMES[i]
+                textSize = 15f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val time = TextView(this).apply {
+                text = "—:—"
+                textSize = 15f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.gold))
+            }
+            val toggle = SwitchCompat(this).apply {
+                isChecked = Prefs.prayerEnabled(i)
+                setOnCheckedChangeListener { _, checked ->
+                    if (rowsLoading) return@setOnCheckedChangeListener
+                    Prefs.setPrayerEnabled(i, checked)
+                    refreshPrayer()
+                }
+            }
+            val adj = Button(this).apply {
+                text = "±0"
+                textSize = 12f
+                minWidth = (84 * resources.displayMetrics.density).toInt()
+                setOnClickListener {
+                    val next = when (Prefs.prayerOffset(i)) { 0 -> -15; -15 -> 15; else -> 0 }
+                    Prefs.setPrayerOffset(i, next)
+                    refreshPrayer()
+                }
+            }
+            row.addView(name)
+            row.addView(time)
+            row.addView(toggle)
+            row.addView(adj)
+            rowsContainer.addView(row)
+            prayerRows[i] = PrayerRow(i, time, toggle, adj)
+        }
+    }
+
+    /** Times update + alarms reschedule (location/method/Asr/toggle/offset ke baad) */
+    private fun refreshPrayer() {
+        if (!::rowsContainer.isInitialized) return
+        if (!Prefs.hasLocation) {
+            tvPrayerStatus.text = "Location nahi — GPS lo ya manual lat/lng daalo"
+            for (r in prayerRows) r?.time?.text = "—:—"
+            PrayerScheduler.cancelAll(this)
+            return
+        }
+        val tz = java.time.ZoneId.systemDefault()
+        val times = PrayerTimes.compute(
+            java.time.LocalDate.now(tz), Prefs.lat, Prefs.lng, tz.id,
+            PrayerTimes.method(Prefs.methodIndex), Prefs.asrHanafi
+        )
+        val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US)
+        rowsLoading = true
+        prayerRows.forEachIndexed { i, row ->
+            if (row == null) return@forEachIndexed
+            row.time.text = fmt.format(java.util.Date(times[PrayerTimes.NAMES[i]] ?: 0L))
+            row.toggle.isChecked = Prefs.prayerEnabled(i)
+            row.adj.text = when (Prefs.prayerOffset(i)) { 0 -> "±0"; -15 -> "−15"; else -> "+15" }
+        }
+        rowsLoading = false
+        val m = PrayerTimes.method(Prefs.methodIndex)
+        btnMethod.text = "Method: ${m.name}"
+        btnAsr.text = "Asr: ${if (Prefs.asrHanafi) "Hanafi" else "Standard"}"
+        tvPrayerStatus.text = "${m.name} · location set · ${PrayerTimes.NAMES.joinToString(" / ")}"
+        PrayerScheduler.scheduleAll(this)
+    }
+
+    private fun setupPrayerUi() {
+        btnGps.setOnClickListener {
+            if (!PrayerLocation.hasPermission(this)) {
+                androidx.core.app.ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(
+                        android.Manifest.permission.ACCESS_FINE_LOCATION,
+                        android.Manifest.permission.ACCESS_COARSE_LOCATION
+                    ),
+                    1001
+                )
+                return@setOnClickListener
+            }
+            tvPrayerStatus.text = "GPS lo raha hua..."
+            PrayerLocation.getFix(
+                this,
+                { lat, lng -> runOnUiThread {
+                    Prefs.lat = lat
+                    Prefs.lng = lng
+                    Prefs.hasLocation = true
+                    etLat.setText(String.format(java.util.Locale.US, "%.5f", lat))
+                    etLng.setText(String.format(java.util.Locale.US, "%.5f", lng))
+                    refreshPrayer()
+                } },
+                { msg -> runOnUiThread { tvPrayerStatus.text = msg } }
+            )
+        }
+        btnMethod.setOnClickListener {
+            Prefs.methodIndex = (Prefs.methodIndex + 1) % PrayerTimes.methods.size
+            refreshPrayer()
+        }
+        btnAsr.setOnClickListener {
+            Prefs.asrHanafi = !Prefs.asrHanafi
+            refreshPrayer()
+        }
+        btnManual.setOnClickListener {
+            val lat = etLat.text.toString().toDoubleOrNull()
+            val lng = etLng.text.toString().toDoubleOrNull()
+            if (lat == null || lng == null || lat !in -90.0..90.0 || lng !in -180.0..180.0) {
+                tvPrayerStatus.text = "Lat/Lng galat — lat -90..90, lng -180..180"
+                return@setOnClickListener
+            }
+            Prefs.lat = lat
+            Prefs.lng = lng
+            Prefs.hasLocation = true
+            refreshPrayer()
+        }
+        refreshPrayer()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1001) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (granted) btnGps.performClick()
+            else tvPrayerStatus.text = "Location permission deny — namaz times nahi nikal sakte"
         }
     }
 }
