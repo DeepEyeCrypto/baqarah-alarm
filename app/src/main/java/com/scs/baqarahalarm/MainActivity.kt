@@ -13,7 +13,7 @@ import android.os.Bundle
 import android.view.View
 import android.app.WallpaperManager
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.TimePicker
@@ -30,9 +30,9 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
 
     private lateinit var timePicker: TimePicker
-    private lateinit var cbDaily: CheckBox
-    private lateinit var cbAutoUpdate: CheckBox
-    private lateinit var cbMonet: CheckBox
+    private lateinit var cbDaily: CompoundButton
+    private lateinit var cbAutoUpdate: CompoundButton
+    private lateinit var cbMonet: CompoundButton
     private lateinit var tvStatus: TextView
     private lateinit var tvFile: TextView
     private lateinit var tvUpdate: TextView

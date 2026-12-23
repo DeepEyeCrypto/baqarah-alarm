@@ -169,27 +169,28 @@
                     android:visibility="gone"
                     android:paddingTop="14dp">
 
-                    <CheckBox
+                    <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/cbDaily"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:buttonTint="@color/gold"
+                        android:layout_marginTop="6dp"
+                        android:checked="true"
                         android:text="@string/repeat_daily"
                         android:textColor="@color/text_primary" />
 
-                    <CheckBox
+                    <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/cbAutoUpdate"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:buttonTint="@color/gold"
+                        android:checked="true"
                         android:text="@string/auto_update_check"
                         android:textColor="@color/text_primary" />
 
-                    <CheckBox
+                    <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/cbMonet"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:buttonTint="@color/gold"
+                        android:checked="false"
                         android:text="@string/monet_color_check"
                         android:textColor="@color/text_primary" />
 
