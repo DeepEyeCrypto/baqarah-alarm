@@ -97,12 +97,19 @@
                                 android:layout_height="wrap_content" />
 
                             <androidx.appcompat.widget.AppCompatButton
-                                android:id="@+id/btnAmPm"
+                                android:id="@+id/btnAm"
                                 style="@style/OutlineButton"
                                 android:layout_width="76dp"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
                                 android:text="AM" />
+
+                            <androidx.appcompat.widget.AppCompatButton
+                                android:id="@+id/btnPm"
+                                style="@style/OutlineButton"
+                                android:layout_width="76dp"
+                                android:layout_height="wrap_content"
+                                android:text="PM" />
                         </LinearLayout>
                     </LinearLayout>
 

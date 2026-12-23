@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -33,7 +35,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var npHour: NumberPicker
     private lateinit var npMinute: NumberPicker
-    private lateinit var btnAmPm: Button
+    private lateinit var btnAm: Button
+    private lateinit var btnPm: Button
     private var pmSelected = false
     private lateinit var cbDaily: CompoundButton
     private lateinit var cbAutoUpdate: CompoundButton
@@ -117,7 +120,6 @@ class MainActivity : AppCompatActivity() {
 
         npHour = findViewById(R.id.npHour)
         npMinute = findViewById(R.id.npMinute)
-        btnAmPm = findViewById(R.id.btnAmPm)
         npHour.minValue = 1
         npHour.maxValue = 12
         npHour.wrapSelectorWheel = true
@@ -125,14 +127,13 @@ class MainActivity : AppCompatActivity() {
         npMinute.maxValue = 59
         npMinute.wrapSelectorWheel = true
         pmSelected = false
-        btnAmPm.text = "AM"
+        btnAm = findViewById(R.id.btnAm)
+        btnPm = findViewById(R.id.btnPm)
         npHour.setOnValueChangedListener { _, _, _ -> syncToPrefs() }
         npMinute.setOnValueChangedListener { _, _, _ -> syncToPrefs() }
-        btnAmPm.setOnClickListener {
-            pmSelected = !pmSelected
-            btnAmPm.text = if (pmSelected) "PM" else "AM"
-            syncToPrefs()
-        }
+        btnAm.setOnClickListener { setPm(false) }
+        btnPm.setOnClickListener { setPm(true) }
+        updateAmPmUi()
         syncPickersFromPrefs()
         DebugLog.d("time pickers ready (12h, am/pm toggle)")
         cbAutoUpdate.isChecked = Prefs.autoUpdate
@@ -467,7 +468,23 @@ class MainActivity : AppCompatActivity() {
         val h12 = when (h24 % 12) { 0 -> 12; else -> h24 % 12 }
         npHour.value = h12
         npMinute.value = Prefs.minute
-        btnAmPm.text = if (pmSelected) "PM" else "AM"
+        updateAmPmUi()
+    }
+
+    private fun setPm(pm: Boolean) {
+        pmSelected = pm
+        updateAmPmUi()
+        syncToPrefs()
+    }
+
+    /** AM/PM dono buttons — selected ka background gold, text black */
+    private fun updateAmPmUi() {
+        val gold = ContextCompat.getColor(this, R.color.gold)
+        val textPrimary = ContextCompat.getColor(this, R.color.text_primary)
+        btnAm.backgroundTintList = ColorStateList.valueOf(if (!pmSelected) gold else Color.TRANSPARENT)
+        btnPm.backgroundTintList = ColorStateList.valueOf(if (pmSelected) gold else Color.TRANSPARENT)
+        btnAm.setTextColor(if (!pmSelected) Color.BLACK else textPrimary)
+        btnPm.setTextColor(if (pmSelected) Color.BLACK else textPrimary)
     }
 
     /** 1 minute ke baad ka test alarm — scheduling + fire + playback end-to-end */
