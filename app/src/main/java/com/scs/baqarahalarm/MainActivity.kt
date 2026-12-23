@@ -17,8 +17,8 @@ import android.app.WallpaperManager
 import android.widget.Button
 import android.widget.CompoundButton
 import android.widget.LinearLayout
+import android.widget.NumberPicker
 import android.widget.TextView
-import android.widget.TimePicker
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -31,7 +31,10 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var timePicker: TimePicker
+    private lateinit var npHour: NumberPicker
+    private lateinit var npMinute: NumberPicker
+    private lateinit var btnAmPm: Button
+    private var pmSelected = false
     private lateinit var cbDaily: CompoundButton
     private lateinit var cbAutoUpdate: CompoundButton
     private lateinit var cbMonet: CompoundButton
@@ -75,7 +78,6 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        timePicker = findViewById(R.id.timePicker)
         cbDaily = findViewById(R.id.cbDaily)
         cbAutoUpdate = findViewById(R.id.cbAutoUpdate)
         cbMonet = findViewById(R.id.cbMonet)
@@ -104,10 +106,26 @@ class MainActivity : AppCompatActivity() {
         }
         applyMonet()   // Monet dynamic color (agar ON hai to)
 
-        timePicker.setIs24HourView(true)
-        timePicker.hour = Prefs.hour
-        timePicker.minute = Prefs.minute
-        cbDaily.isChecked = Prefs.daily
+        npHour = findViewById(R.id.npHour)
+        npMinute = findViewById(R.id.npMinute)
+        btnAmPm = findViewById(R.id.btnAmPm)
+        npHour.minValue = 1
+        npHour.maxValue = 12
+        npHour.wrapSelectorWheel = true
+        npMinute.minValue = 0
+        npMinute.maxValue = 59
+        npMinute.wrapSelectorWheel = true
+        pmSelected = false
+        btnAmPm.text = "AM"
+        npHour.setOnValueChangedListener { _, _, _ -> syncToPrefs() }
+        npMinute.setOnValueChangedListener { _, _, _ -> syncToPrefs() }
+        btnAmPm.setOnClickListener {
+            pmSelected = !pmSelected
+            btnAmPm.text = if (pmSelected) "PM" else "AM"
+            syncToPrefs()
+        }
+        syncPickersFromPrefs()
+        DebugLog.d("time pickers ready (12h, am/pm toggle)")
         cbAutoUpdate.isChecked = Prefs.autoUpdate
         cbMonet.isChecked = Prefs.monetColor
         if (Build.VERSION.SDK_INT < 31) cbMonet.isEnabled = false // Monet wallpaper extraction API 31+
@@ -329,8 +347,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun setAlarm() {
         val exact = AlarmScheduler.canScheduleExact(this)
-        Prefs.hour = timePicker.hour
-        Prefs.minute = timePicker.minute
+        syncToPrefs()
+        DebugLog.d("setAlarm: ui=${npHour.value} ${if (pmSelected) "PM" else "AM"}:${npMinute.value} -> 24h=${Prefs.hour}:${Prefs.minute} exact=$exact")
         Prefs.daily = cbDaily.isChecked
         Prefs.enabled = true
         AlarmScheduler.schedule(this)
@@ -347,6 +365,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 12h picker + AM/PM toggle -> 24h prefs */
+    private fun syncToPrefs() {
+        val h12 = npHour.value
+        Prefs.hour = if (h12 == 12) (if (pmSelected) 12 else 0) else h12 + (if (pmSelected) 12 else 0)
+        Prefs.minute = npMinute.value
+    }
+
+    /** prefs -> 12h picker + AM/PM */
+    private fun syncPickersFromPrefs() {
+        val h24 = Prefs.hour
+        pmSelected = h24 >= 12
+        val h12 = when (h24 % 12) { 0 -> 12; else -> h24 % 12 }
+        npHour.value = h12
+        npMinute.value = Prefs.minute
+        btnAmPm.text = if (pmSelected) "PM" else "AM"
+    }
+
     /** 1 minute ke baad ka test alarm — scheduling + fire + playback end-to-end */
     private fun testAlarmMinute() {
         val target = System.currentTimeMillis() + 60_000L
@@ -356,6 +391,7 @@ class MainActivity : AppCompatActivity() {
         Prefs.daily = false
         Prefs.enabled = true
         AlarmScheduler.scheduleAt(this, target)
+        syncPickersFromPrefs()
         refreshStatus()
         val fmt = SimpleDateFormat("hh:mm:ss", Locale.getDefault()).format(Date(target))
         DebugLog.d("testAlarmMinute -> $target")
