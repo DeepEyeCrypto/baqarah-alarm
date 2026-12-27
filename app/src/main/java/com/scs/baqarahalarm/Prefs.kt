@@ -91,14 +91,7 @@ object Prefs {
     fun setPrayerOffset(i: Int, v: Int) {
         sp(App.appCtx).edit().putInt("prayerOff_$i", v).apply()
     }
-    fun nextTrigger(): Long {
-        val cal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
-        }
-        return cal.timeInMillis
-    }
+    fun nextTrigger(): Long =
+        // Tested core (tests/alarm) — Calendar duplicate hata diya
+        AlarmPlanner.nextRealTrigger(hour, minute, System.currentTimeMillis(), java.time.ZoneId.systemDefault())
 }

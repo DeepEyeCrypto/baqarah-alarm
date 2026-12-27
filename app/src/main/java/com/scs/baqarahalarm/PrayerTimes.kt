@@ -54,7 +54,9 @@ object PrayerTimes {
         hanafi: Boolean
     ): Map<String, Long> {
         val zone = ZoneId.of(tzId)
-        val tzMin: Double = zone.getRules().getOffset(java.time.LocalDateTime.of(date, java.time.LocalTime.MIDNIGHT)).totalSeconds.toDouble() / 60000.0
+        // totalSeconds SECONDS me hai — minutes ke liye /60 (pehle /60000 tha:
+        // UTC+05:30 = 19800s -> 0.33 min ho jata tha, noon ~5.5 ghante shift)
+        val tzMin: Double = zone.getRules().getOffset(java.time.LocalDateTime.of(date, java.time.LocalTime.MIDNIGHT)).totalSeconds.toDouble() / 60.0
 
         val n = date.dayOfYear.toDouble()
         val g = 2.0 * Math.PI / 365.0 * (n - 1.0)

@@ -47,6 +47,20 @@ class AlarmReceiver : BroadcastReceiver() {
             if (PrayerScheduler.hasAnyEnabled(context)) PrayerScheduler.scheduleAll(context)
             return
         }
+        if (intent.getBooleanExtra(AlarmScheduler.EXTRA_ONE_SHOT, false)) {
+            // Snooze/test fire: sirf bajao. Real alarm ko cancel/reschedule NA karna
+            // (pehle snooze real slot ko overwrite kar deta tha).
+            DebugLog.d("one-shot (snooze/test) fired")
+            try {
+                context.startForegroundService(Intent(context, AlarmService::class.java))
+                DebugLog.d("AlarmService start requested (one-shot)")
+            } catch (e: Exception) {
+                Log.e("BaqarahAlarm", "startForegroundService failed (one-shot): ${e.message}", e)
+                DebugLog.e("AlarmService start failed (one-shot): ${e.message}")
+                showFallbackNotification(context)
+            }
+            return
+        }
         DebugLog.d("alarm fired at ${Date()}, enabled=${Prefs.enabled} daily=${Prefs.daily}")
         // Alarm fire hua -> playback service start karo
         val svc = Intent(context, AlarmService::class.java)

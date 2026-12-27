@@ -583,17 +583,11 @@ class MainActivity : AppCompatActivity() {
         btnPm.setTextColor(if (pmSelected) Color.BLACK else textPrimary)
     }
 
-    /** 1 minute ke baad ka test alarm — scheduling + fire + playback end-to-end */
+    /** 1 minute ke baad ka test alarm — scheduling + fire + playback end-to-end.
+     *  One-shot slot: real alarm (time/daily/enabled) ko touch nahi karta. */
     private fun testAlarmMinute() {
-        val target = System.currentTimeMillis() + 60_000L
-        val cal = java.util.Calendar.getInstance().apply { timeInMillis = target }
-        Prefs.hour = cal.get(java.util.Calendar.HOUR_OF_DAY)
-        Prefs.minute = cal.get(java.util.Calendar.MINUTE)
-        Prefs.daily = false
-        Prefs.enabled = true
-        AlarmScheduler.scheduleAt(this, target)
-        syncPickersFromPrefs()
-        refreshStatus()
+        val target = AlarmPlanner.testTrigger(System.currentTimeMillis())
+        AlarmScheduler.scheduleOneShot(this, target)
         val fmt = SimpleDateFormat("hh:mm:ss", Locale.getDefault()).format(Date(target))
         DebugLog.d("testAlarmMinute -> $target")
         Toast.makeText(this, "Test alarm set: $fmt — 1 minute dekho", Toast.LENGTH_LONG).show()

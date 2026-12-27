@@ -51,11 +51,9 @@ class AlarmActivity : AppCompatActivity() {
             startService(Intent(this, AlarmService::class.java)
                 .setAction(AlarmService.ACTION_STOP))
         } catch (_: Exception) {}
-        val cal = Calendar.getInstance().apply { add(Calendar.MINUTE, 10) }
-        Prefs.hour = cal.get(Calendar.HOUR_OF_DAY)
-        Prefs.minute = cal.get(Calendar.MINUTE)
-        Prefs.enabled = true
-        AlarmScheduler.schedule(this)
+        // One-shot snooze: real alarm (hour/minute/daily/enabled) UNTOUCHED.
+        // Pehle Prefs.hour/minute overwrite hote the — user ka alarm khatam.
+        AlarmScheduler.scheduleOneShot(this, AlarmPlanner.snoozeTrigger(System.currentTimeMillis()))
         finish()
     }
 }
