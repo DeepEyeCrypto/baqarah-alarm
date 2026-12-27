@@ -97,6 +97,10 @@ class MeniscusTabBar @JvmOverloads constructor(
     }
     private val beadPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    // Shader cache — onDraw har frame naya gradient allocate nahi karega
+    // (lint DrawAllocation): rebuild sirf jab size/accent badle.
+    private var plateShaderH = Float.MIN_VALUE
+    private var beadShaderKey = -1L
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 12f
@@ -318,22 +322,23 @@ class MeniscusTabBar @JvmOverloads constructor(
 
         val path = socketPath(x, sL, sR)
 
-        // Plate
-        platePaint.shader = LinearGradient(
-            0f, 0f, 0f, H, plateHi, plateLo, Shader.TileMode.CLAMP
-        )
+        // Plate — shader rebuild sirf height badalne par
+        if (plateShaderH != H) {
+            plateShaderH = H
+            platePaint.shader = LinearGradient(
+                0f, 0f, 0f, H, plateHi, plateLo, Shader.TileMode.CLAMP
+            )
+        }
         canvas.drawPath(path, platePaint)
         canvas.drawPath(path, rimPaint)
 
         // Bead: volume-preserving squash ke saath
         val sx = 1f + 0.06f * min(mag, 1f)
         val accent = dynamicAccent ?: tabs[selected.coerceIn(slots.indices)].accent
-
-        canvas.withSave {
-            translate(x, 0f)
-            scale(sx, 1f / sx)
-
-            // Glow
+        // Glow + bead shaders rebuild sirf accent/geometry badalne par
+        val beadKey = (accent.toLong() shl 20) + D.toRawBits()
+        if (beadShaderKey != beadKey) {
+            beadShaderKey = beadKey
             glowPaint.shader = RadialGradient(
                 0f, 0f, D * 0.9f,
                 intArrayOf(
@@ -343,9 +348,6 @@ class MeniscusTabBar @JvmOverloads constructor(
                 ),
                 floatArrayOf(0.4f, 0.75f, 1f), Shader.TileMode.CLAMP
             )
-            drawCircle(0f, 0f, D * 0.9f, glowPaint)
-
-            // Bead body — accent + white sheen
             beadPaint.shader = RadialGradient(
                 -D * 0.2f, -D * 0.35f, D * 0.75f,
                 intArrayOf(
@@ -355,6 +357,16 @@ class MeniscusTabBar @JvmOverloads constructor(
                 ),
                 floatArrayOf(0f, 0.62f, 1f), Shader.TileMode.CLAMP
             )
+        }
+
+        canvas.withSave {
+            translate(x, 0f)
+            scale(sx, 1f / sx)
+
+            // Glow
+            drawCircle(0f, 0f, D * 0.9f, glowPaint)
+
+            // Bead body — accent + white sheen
             drawCircle(0f, 0f, D / 2f, beadPaint)
             // Rim
             rimPaint.style = Paint.Style.STROKE

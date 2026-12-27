@@ -663,20 +663,42 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateDebugLog() {
-        tvDebugLog.text = "Log (adb logcat -s BaqarahAlarm):\n" + DebugLog.tail(10)
+        // File read UI thread par nahi (Settings tab har refresh par padhta tha)
+        Thread {
+            val tail = DebugLog.tail(10)
+            runOnUiThread { tvDebugLog.text = "Log (adb logcat -s BaqarahAlarm):\n$tail" }
+        }.start()
     }
 
     private fun copyAudio(uri: Uri) {
-        try {
-            val out = AlarmService.audioFile(this)
-            contentResolver.openInputStream(uri)!!.use { input ->
-                out.outputStream().use { output -> input.copyTo(output) }
+        // Poora mp3 (10-50MB) UI thread par copy = jank/ANR. Background thread +
+        // atomic tmp->rename: fail hone par partial file recitation ko overwrite
+        // nahi karti (bundled baqarah.mp3 fallback safe rehta hai).
+        val out = AlarmService.audioFile(this)
+        Thread {
+            var ok = false
+            try {
+                val tmp = File(cacheDir, out.name + ".tmp")
+                tmp.delete()
+                contentResolver.openInputStream(uri)?.use { input ->
+                    tmp.outputStream().use { output -> input.copyTo(output) }
+                    if (tmp.length() > 0L) {
+                        if (out.exists()) out.delete()
+                        ok = tmp.renameTo(out)
+                    }
+                }
+                if (!ok) tmp.delete()
+            } catch (_: Exception) {
             }
-            refreshStatus()
-            Toast.makeText(this, R.string.file_copied, Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Toast.makeText(this, R.string.file_copy_failed, Toast.LENGTH_LONG).show()
-        }
+            runOnUiThread {
+                if (ok) {
+                    refreshStatus()
+                    Toast.makeText(this, R.string.file_copied, Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, R.string.file_copy_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
     }
 
     // ---------- Namaz / 5 prayers ----------
