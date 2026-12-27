@@ -66,11 +66,30 @@ class MeniscusTabBar @JvmOverloads constructor(
             invalidate()
         }
 
-    // ---- Palette (app ke emerald/gold dark theme ke saath) ----
-    private val plateHi = 0xFF12241E.toInt()
-    private val plateLo = 0xFF0A1714.toInt()
-    private val iconOff = 0xFF9DB5AB.toInt()
-    private val iconOn = 0xFF0A1714.toInt()
+    // ---- Palette (app ke emerald/gold theme ke saath — day/night dono) ----
+    // Hardcoded colors nahi: resources se resolve — light theme me bar tab
+    // light surface pe draw hoga, dark me original emerald-night look.
+    private var plateHi = 0xFF12241E.toInt()
+    private var plateLo = 0xFF0A1714.toInt()
+    private var iconOff = 0xFF9DB5AB.toInt()
+    private var iconOn = 0xFF0A1714.toInt()
+
+    private fun resolvePalette() {
+        // FQ names: class ka geometry member `R` (Float) R-class ko shadow karta hai
+        plateHi = androidx.core.content.ContextCompat.getColor(context, com.scs.baqarahalarm.R.color.card_bg)
+        plateLo = androidx.core.content.ContextCompat.getColor(context, com.scs.baqarahalarm.R.color.bg_dark)
+        iconOff = androidx.core.content.ContextCompat.getColor(context, com.scs.baqarahalarm.R.color.text_muted)
+        iconOn = androidx.core.content.ContextCompat.getColor(context, com.scs.baqarahalarm.R.color.bead_icon)
+        // Cached shaders purge — naye colors ke saath rebuild hon
+        plateShaderH = Float.MIN_VALUE
+        beadShaderKey = -1L
+        invalidate()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        resolvePalette()
+    }
 
     // ---- Geometry (sab bar ke measured size se derive hota hai) ----
     private var R = 17f
