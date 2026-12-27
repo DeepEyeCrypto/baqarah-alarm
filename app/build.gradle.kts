@@ -38,8 +38,10 @@ android {
             isShrinkResources = true
             signingConfig = signingConfigs.getByName("release")
         }
+        // Debug builds apne aap debug keystore se sign hote hain (AGP default).
+        // Release key se debug sign = build bina keystore ke fail, aur debug APKs
+        // production signing key se leak ho sakte hain.
         debug {
-            signingConfig = signingConfigs.getByName("release")
         }
     }
 
